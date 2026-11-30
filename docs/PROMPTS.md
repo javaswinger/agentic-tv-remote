@@ -267,6 +267,16 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Menu committed; icon C redrawn.
 
+> VS Code quit by accident - so what happened with last commit and changing the icon?
+
+> I committed the changes. can you show the icon in Preview agaib for me?
+
+> go ahead with your tweak
+
+> icon is fine so push it
+
+→ Nothing was lost. Icon finished, installed, approved, committed and pushed.
+
 ---
 
 ## What worked about these prompts

@@ -70,4 +70,6 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 
 - Tested the room control with 3 to 5 rooms: long names crowded, then truncated. First made it adaptive, then the user asked for a menu always, full width, so Settings moved into the menu. Also fixed "No rooms" showing after removing the selected last room. A Bluetooth nearest-TV idea was raised and dropped.
 
-**Next:** add an app icon; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
+- App icon: three concepts drawn in code; the user picked the remote, asked for a flat background and no typed lines, and added chevrons and a yellow line. Claude's tweak (thicker chevrons, four dots) was for legibility at home-screen size. VS Code quit midway; no work was lost.
+
+**Next:** map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
