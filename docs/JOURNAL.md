@@ -59,4 +59,8 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - The user reserved all four addresses on the router. After a router restart every device kept its address. (The reservations themselves were not visible to Claude.)
 - Final result, reported by the user: everything in the test list worked, including both rooms, both Wi-Fi networks, On after Off, and Samsung text. Why Samsung text failed the first time was never found.
 
+- Started the UX pass (the user is a UX professional). Dark mode already followed the iPhone. Rebuilt the DIRECTV search buttons as three equal, single-line buttons; Claude's first version truncated at large text sizes, caught in a simulator.
+- A simulator run for screenshots used the real IPs and connected to the living room box. Later runs left out `Rooms.plist`.
+- After that reinstall, iOS said the app was unverified. Verify failed three times on Wi-Fi and worked on cellular; the cause in the phone's Wi-Fi connection was never found. Steps are in the README.
+
 **Next:** add an app icon; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

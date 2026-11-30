@@ -47,10 +47,22 @@ Rooms and IPs can also be entered or changed in the app's Settings.
 3. **DirecTV:** tap Pair, switch the TV to the DirecTV box, tap Start, and enter the 6-character code from the TV.
    Every phone running a build with the same `client.p12` shares that pairing.
 
+### If the iPhone says the app isn't verified or trusted
+
+With a free Apple account, iOS may ask you to trust or verify the developer again after a reinstall, and the app must be re-signed every 7 days. Xcode doesn't need to be open. The phone must be online.
+
+1. Open **Settings → General → VPN & Device Management** and tap your Apple ID under **Developer App**.
+2. Tap **Verify** (or **Trust**), then reopen TV Remote.
+3. **If Verify keeps failing, turn off Wi-Fi and tap Verify over cellular data.** Then turn Wi-Fi back on; the remote needs it.
+4. If that fails too: turn off any VPN, ad blocker or iCloud Private Relay, check the date and time are automatic, and restart the phone.
+5. Last resort: delete the app and install it again. Rooms and Samsung approvals on the phone are lost; the DirecTV pairing should survive because it follows the certificate.
+
+Seen once: Verify failed three times on home Wi-Fi, then worked right away on cellular. A Mac on the same network could reach Apple's server (`ppq.apple.com`), and the app's signature and profile were valid, so the problem was somewhere in the phone's Wi-Fi connection. The exact cause is unknown.
+
 ## DirecTV search typing
 
 - Open DirecTV search (the highlight starts on the mic), choose **DirecTV search**, type, and tap Send.
-- After reopening the search screen, tap **New search screen** before typing again.
+- After reopening the search screen, tap **New Search** before typing again.
 - If letters get skipped, slow down the typing speed in Settings.
 - Letters and spaces only for now.
 
@@ -157,7 +169,7 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 - When the screen opens, the highlight is on the mic. One **Down** lands on `a`.
 - For each letter, the app works out the Up/Down and Left/Right moves from its current position, then presses OK.
 - Presses are spaced by a configurable delay (default 0.12 s). "yellowstone" takes about 74 presses.
-- The app keeps track of where the highlight is, so **New search screen** resets it to the mic.
+- The app keeps track of where the highlight is, so **New Search** resets it to the mic.
 
 ## Project layout
 

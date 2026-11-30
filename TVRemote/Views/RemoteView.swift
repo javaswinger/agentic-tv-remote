@@ -210,13 +210,11 @@ struct RemoteView: View {
             }
 
             if target == .directv, textMode == .search {
-                HStack {
-                    Button("New search screen") { keyboard.reset() }
-                    Spacer()
-                    Button { box.sendKey(KeyCode.rewind) } label: { Label("Delete", systemImage: "delete.left") }
-                    Button { box.sendKey(KeyCode.fastForward) } label: { Label("Space", systemImage: "space") }
+                HStack(spacing: 8) {
+                    searchButton("New Search", "arrow.counterclockwise") { keyboard.reset() }
+                    searchButton("Delete", "delete.left") { box.sendKey(KeyCode.rewind) }
+                    searchButton("Space", "space") { box.sendKey(KeyCode.fastForward) }
                 }
-                .font(.footnote)
             }
 
             if box.isTyping {
@@ -228,6 +226,23 @@ struct RemoteView: View {
         }
         .padding()
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// Equal-width button whose title never wraps (it shrinks instead).
+    private func searchButton(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            haptic()
+            action()
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.body).frame(height: 20)
+                Text(title).font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.roundedRectangle(radius: 12))
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)  // keeps the three buttons identical
     }
 
     private var textHint: String {

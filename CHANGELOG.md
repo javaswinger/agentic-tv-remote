@@ -6,6 +6,8 @@
 - Segmented control picks the active device (Samsung or DirecTV), with a connection dot on each; arrows and text follow it
 - On reconnects to the DirecTV box before waking it, then keeps trying to reach the TV; Off drops the TV connection
 - Connection errors now show the address and the real error, and an unpaired box says so
+- DirecTV search buttons are equal size and single-line; "New search screen" is now "New Search"
+- README: what to do when iOS says the app isn't verified
 - Added the missing `.gitignore` so private and generated files stay out of git
 
 ## 0.1 (2026-11-29)

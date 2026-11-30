@@ -195,6 +195,28 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Updated the notes, scanned for private details, committed and pushed.
 
+## 9. UX pass
+
+> I work with to change some of the visual things that are bothering me a lot since I am a UX pro
+
+> 1. automatically detect dark mode from iphone device
+
+→ Already worked; Claude checked both modes in the simulator.
+
+> 2. DirectTV search buttons look really bad as the buttons should all be the same size and no wrapping text ever: a. switch to New Search b. Spaace text is wrapping
+
+→ Three equal, single-line buttons: New Search, Delete, Space.
+
+> when reinstalled I got unverified - no problem except I don't remember the steps
+
+> I only see Verify and I tried it 3 times and it did not work
+
+→ The app's signature and profile were fine. Claude suggested verifying over cellular.
+
+> over cellular worked - I don't understand that so it has to be documented
+
+→ Added the steps to the README, including that the cause is unknown.
+
 ---
 
 ## What worked about these prompts
