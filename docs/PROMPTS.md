@@ -321,6 +321,36 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Committed and pushed, then started on checking for the TV automatically while the box is connected.
 
+> my phone is corrected again
+
+→ Installed on the iPhone on the second try.
+
+> it all worked
+
+→ Automatic TV check approved; notes updated.
+
+> how do I use the simulator to test others devices - my [family member] has a iPhone 15 and for publishing a writeup I would like to take screenshots of different devices
+
+> this step does not work in the Xcode I have: In Xcode, choose Window > Devices and Simulators > Simulators.
+
+> I tried another way by click on the devices in the main Xcode window and then selecting "Manage Devices..." at the bottom
+
+> how do I put the TV Remote app on one of the simulator devices?
+
+> please document these in the README
+
+→ Simulator and screenshot steps in the README.
+
+> anything special I have to do to get TV Remote to connect to the TVs in the simulator? I assume I have to change the settings only the first time
+
+> when running in iPhone 18 Pro I see "Needs approval" for Samsung TV but no message is on the TV since my [family member] is watching DirecTV right now
+
+> that worked so that was a good test for the app
+
+> fix both and check it in
+
+→ Clearer approval message, approval steps in the README; committed and pushed.
+
 ---
 
 ## What worked about these prompts

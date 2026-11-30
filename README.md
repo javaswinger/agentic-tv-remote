@@ -43,7 +43,10 @@ Rooms and IPs can also be entered or changed in the app's Settings.
 ## First run
 
 1. Your phone must be on the same network as the TVs.
-2. **Samsung:** the first connection shows an "Allow?" prompt on the TV. Accept it, then tap Connect.
+2. **Samsung:** the first connection shows an "Allow?" prompt on the TV. Accept it, then tap Connect if it isn't connected yet.
+   - The request **times out**, and the app then shows **Needs approval**. Be where you can see the TV, with its remote in hand, and tap **Connect** to ask again.
+   - If no prompt appears, open the TV's **Device Connection Manager** (Settings → Connection → External Device Manager): set **Access Notification** to **First Time Only**, and allow **iPhone Remote** in **Device List**.
+   - Each phone or simulator may need approval once per TV.
 3. **DirecTV:** tap Pair, switch the TV to the DirecTV box, tap Start, and enter the 6-character code from the TV.
    Every phone running a build with the same `client.p12` shares that pairing.
 
@@ -58,6 +61,46 @@ With a free Apple account, iOS may ask you to trust or verify the developer agai
 5. Last resort: delete the app and install it again. Rooms and Samsung approvals on the phone are lost; the DirecTV pairing should survive because it follows the certificate.
 
 Seen once: Verify failed three times on home Wi-Fi, then worked right away on cellular. A Mac on the same network could reach Apple's server (`ppq.apple.com`), and the app's signature and profile were valid, so the problem was somewhere in the phone's Wi-Fi connection. The exact cause is unknown.
+
+## Simulators and screenshots
+
+Use simulators to check the layout on other iPhones. These steps are for **Xcode 27**, where **Device Hub** replaces the Simulator app.
+
+> **Before you run it**
+> - If `Config/Rooms.plist` is filled in, the app connects to your **real TVs and boxes** through the Mac's network. Buttons work for real, and a TV may ask you to **Allow** the simulated phone.
+> - **Settings shows your IP addresses.** Check every screenshot before sharing it.
+
+### Put the app on a simulator
+
+1. Open `TVRemote.xcodeproj` in Xcode. Make sure the scheme at the top is **TVRemote**.
+2. Click the device name next to it and choose a simulator. If the model isn't listed, choose **Manage Devices…** at the bottom of that menu to add it, or create it from Terminal:
+   ```bash
+   xcrun simctl create "iPhone 15" "iPhone 15"
+   ```
+   If it still isn't listed, close and reopen the project.
+3. Press **⌘R**. The app installs and opens in Device Hub.
+
+The app stays on that simulator. Press **⌘R** again after code changes, and repeat for each model. Simulators don't need signing, a cable or Verify, and the app doesn't expire after 7 days.
+
+Good sizes to check: iPhone SE (3rd generation) for small, iPhone 15 for medium, iPhone 18 Pro Max for large.
+
+### Take screenshots
+
+Run these in Terminal with **one** simulator running:
+
+| For | Command |
+|---|---|
+| Clean status bar | `xcrun simctl status_bar booted override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3` |
+| Normal status bar again | `xcrun simctl status_bar booted clear` |
+| Dark mode | `xcrun simctl ui booted appearance dark` |
+| Light mode | `xcrun simctl ui booted appearance light` |
+| Save the screen to the Desktop | `xcrun simctl io booted screenshot ~/Desktop/iphone15.png` |
+
+Use a new file name for each image. To include the phone frame, press **⇧⌘4**, then **Space**, and click the Device Hub window (this captures the whole window).
+
+### What needs a real iPhone
+
+Wi-Fi switching, the Local Network permission and dictation. Connect the iPhone to the Mac, turn on **Settings → Privacy & Security → Developer Mode**, and run the app from Xcode. With a free Apple account it expires after 7 days there too.
 
 ## DirecTV search typing
 
@@ -77,7 +120,7 @@ Code: `TVRemote/Samsung/SamsungTV.swift`.
 |---|---|
 | Endpoint | `wss://<tv-ip>:8002/api/v2/channels/samsung.remote.control?name=<base64 app name>&token=<token>` |
 | TLS | Self-signed certificate, which the app accepts for the TV's IP |
-| Port 8001 | Same API without TLS on older models. Also `http://<tv-ip>:8001/api/v2/` returns device info JSON (handy test: open it in Safari) |
+| Port 8001 | Same API without TLS on older models. Also `http://<tv-ip>:8001/api/v2/` returns device info JSON (handy test: open it in Safari). The app uses it to notice that the TV has come on; `device.PowerState`, where present, separates on from standby |
 | Auth | First connection shows an **Allow / Deny** prompt on the TV. The TV then sends a token, which the app saves per TV and sends on every connect |
 | Manage allowed devices | TV Settings → Connection → External Device Manager → Device Connection Manager |
 

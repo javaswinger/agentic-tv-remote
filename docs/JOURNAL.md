@@ -82,4 +82,11 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - Then "Could not connect to the server": the TV was most likely still starting and refused connections, and tapping Connect canceled the retries. Now it waits longer, and the jargon is gone. (An earlier round had deliberately shown raw system errors; they meant nothing to the user.)
 - The TV connected afterward. Retry counts were measured in the simulator against addresses that never answered or refused.
 
+- Automatic TV check: while the box is connected, the app asks the TV's info address every 10 s and connects when it answers. Tested in the simulator against a stand-in TV. The first two installs failed because the Mac couldn't reach the phone, a third was interrupted, and the fourth worked.
+- The user reported that everything on the test list worked on the phone: steady status with the TV off, connecting after the TV's own remote turned it on, no reconnecting after Off, and On. Which room was tested, and whether the TVs report `PowerState` in standby, isn't recorded.
+
+- Simulators for other iPhones: Claude's first steps named a window and the Simulator app that Xcode 27 no longer has. The user found the right way in, **Manage Devices…** in the device menu. Steps are in the README.
+
+- Running on a simulator doubled as a new-phone test. The box connected with the shared certificate; the TV showed "Needs approval" with no prompt visible, because its request had timed out. The user got it connected after Claude's steps (which one did it isn't recorded). The app's message pointed at a prompt that was no longer there, so it was reworded. The new wording has not been seen on a phone yet.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

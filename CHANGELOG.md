@@ -9,10 +9,13 @@
 - A large control pinned below the room menu picks the active device (Samsung or DirecTV) and shows each one's connection state; Connect and Pair appear only when needed. Arrows and text follow the device
 - On reconnects to the DirecTV box before waking it, then keeps trying to reach the TV; Off drops the TV connection
 - Connection attempts have time limits (TV 6 s, box 8 s); after On the app waits about 90 s for the TV to start
+- While the app is open and the box is connected, it quietly checks every 10 s whether the TV has come on (not for 3 minutes after Off, and only for a TV that already approved the phone)
 - The app says when the iPhone isn't on Wi-Fi and reconnects when it returns; returning to the app no longer drops working connections
 - Connection errors are in plain language, and an unpaired box says so
 - DirecTV search buttons are equal size and single-line; "New search screen" is now "New Search"
 - Button labels stay on one line; Back, Home, Play/Pause and the channel buttons have visible labels, and Guide has a clearer icon
+- After an approval request times out, the app says to tap Connect and then choose Allow
+- README: running on simulators and taking screenshots (Xcode 27)
 - README: what to do when iOS says the app isn't verified
 - Added the missing `.gitignore` so private and generated files stay out of git
 
