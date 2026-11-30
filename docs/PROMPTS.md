@@ -217,6 +217,30 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Added the steps to the README, including that the cause is unknown.
 
+> DirecTV search buttons look great
+
+> text I don't mind wrapping but wrapping buttons are horrible
+
+→ Made one-line button labels a rule across the app.
+
+> 3. I don't know what the bottom three buttons do: a. up arrows b. keyboard icon c. down arrows
+
+> that was on DirecTV at the very bottom. I also don't know what the fast forward button does (>||)
+
+> btw: maybe I don't need the 3 bottom ones on DirecTV
+
+> I see what they do now on DirecTV
+
+> Play/Pause is only useful if it works with apps like Netflix, Amazon, AppleTV etc.
+
+→ They were Channel up, Guide, Channel down and Play/Pause. Added visible labels.
+
+> I need to see them on my phone first
+
+> those changes are all worth keeping
+
+→ Installed on the phone, approved and committed.
+
 ---
 
 ## What worked about these prompts

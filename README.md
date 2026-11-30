@@ -188,6 +188,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 - [x] DirecTV box: pairing and text in YouTube on the box from this app
 - [x] DIRECTV search: typing works at the default press delay
 - [x] Power: Off and On work in both rooms (reported by the user)
+- [ ] Play/Pause: which apps on the box respond to it? (It doesn't control apps running on the Samsung)
 - [ ] Digits in DIRECTV search (`123` page layout still to map)
 
 ## Credits

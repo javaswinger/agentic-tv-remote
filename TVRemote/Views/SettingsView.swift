@@ -27,6 +27,7 @@ struct SettingsView: View {
                             let id = room.id
                             store.rooms.removeAll { $0.id == id }
                         }
+                        .singleLineButton()
                     }
                 }
 
@@ -34,8 +35,10 @@ struct SettingsView: View {
                     Button("Add room") {
                         store.rooms.append(Room(name: "New Room", samsungHost: "", directvHost: ""))
                     }
+                    .singleLineButton()
                     if RoomStore.configuredRooms != nil {
                         Button("Reload rooms from Rooms.plist") { store.reloadFromConfig() }
+                            .singleLineButton()
                     }
                 }
 

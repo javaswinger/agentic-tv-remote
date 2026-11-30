@@ -72,19 +72,19 @@ struct RemoteView: View {
 
                 dpad
 
-                HStack(spacing: 28) {
-                    roundButton("arrow.uturn.backward", "Back") { nav(.back) }
-                    roundButton("house", "Home") { nav(.home) }
-                    roundButton("playpause", "Play/Pause") { box.sendKey(KeyCode.playPause) }
+                HStack(spacing: 8) {
+                    labeledButton("Back", "arrow.uturn.backward") { nav(.back) }
+                    labeledButton("Home", "house") { nav(.home) }
+                    labeledButton("Play/Pause", "playpause") { box.sendKey(KeyCode.playPause) }
                 }
 
                 volumeRow
 
                 if target == .directv {
-                    HStack(spacing: 28) {
-                        roundButton("chevron.up.2", "Channel up") { box.sendKey(KeyCode.channelUp) }
-                        roundButton("list.bullet.rectangle", "Guide") { box.sendKey(KeyCode.guide) }
-                        roundButton("chevron.down.2", "Channel down") { box.sendKey(KeyCode.channelDown) }
+                    HStack(spacing: 8) {
+                        labeledButton("Ch Down", "chevron.down", accessibility: "Channel down") { box.sendKey(KeyCode.channelDown) }
+                        labeledButton("Guide", "tablecells") { box.sendKey(KeyCode.guide) }
+                        labeledButton("Ch Up", "chevron.up", accessibility: "Channel up") { box.sendKey(KeyCode.channelUp) }
                     }
                 }
             }
@@ -126,10 +126,10 @@ struct RemoteView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 if target == .tv {
-                    if !tv.isConnected { Button("Connect") { tv.connect() } }
+                    if !tv.isConnected { Button("Connect") { tv.connect() }.singleLineButton().fixedSize() }
                 } else if !box.isConnected {
-                    Button("Connect") { box.connect() }
-                    if box.needsPairing { Button("Pair") { showPairing = true } }
+                    Button("Connect") { box.connect() }.singleLineButton().fixedSize()
+                    if box.needsPairing { Button("Pair") { showPairing = true }.singleLineButton().fixedSize() }
                 }
             }
             .font(.footnote)
@@ -149,8 +149,10 @@ struct RemoteView: View {
             HStack(spacing: 8) {
                 Circle().fill(connected ? Color.green : Color.orange).frame(width: 10, height: 10)
                 Text(device.rawValue).font(.subheadline.weight(active ? .semibold : .regular))
+                    .singleLineButton()
             }
             .foregroundStyle(active ? Color.white : Color.primary)
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: 40)
             .background(active ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
@@ -167,7 +169,7 @@ struct RemoteView: View {
                 box.powerOn()         // HDMI-CEC turns the TV on too
                 tv.connectWhenOn()    // keep trying while the TV starts up
             } label: {
-                Label("On", systemImage: "power").frame(maxWidth: .infinity)
+                Label("On", systemImage: "power").singleLineButton().frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.green)
@@ -178,7 +180,7 @@ struct RemoteView: View {
                 tv.powerOff()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { box.powerOff() }
             } label: {
-                Label("Off", systemImage: "power").frame(maxWidth: .infinity)
+                Label("Off", systemImage: "power").singleLineButton().frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .tint(.red)
@@ -205,15 +207,17 @@ struct RemoteView: View {
                     .submitLabel(.send)
                     .onSubmit(sendText)
                 Button("Send", action: sendText)
+                    .singleLineButton()
+                    .fixedSize()
                     .buttonStyle(.borderedProminent)
                     .disabled(box.isTyping || text.isEmpty)
             }
 
             if target == .directv, textMode == .search {
                 HStack(spacing: 8) {
-                    searchButton("New Search", "arrow.counterclockwise") { keyboard.reset() }
-                    searchButton("Delete", "delete.left") { box.sendKey(KeyCode.rewind) }
-                    searchButton("Space", "space") { box.sendKey(KeyCode.fastForward) }
+                    labeledButton("New Search", "arrow.counterclockwise") { keyboard.reset() }
+                    labeledButton("Delete", "delete.left") { box.sendKey(KeyCode.rewind) }
+                    labeledButton("Space", "space") { box.sendKey(KeyCode.fastForward) }
                 }
             }
 
@@ -228,21 +232,23 @@ struct RemoteView: View {
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    /// Equal-width button whose title never wraps (it shrinks instead).
-    private func searchButton(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
+    /// Icon over a visible title. Equal width in a row; the title never wraps.
+    private func labeledButton(_ title: String, _ icon: String, accessibility: String? = nil,
+                               action: @escaping () -> Void) -> some View {
         Button {
             haptic()
             action()
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: icon).font(.body).frame(height: 20)
-                Text(title).font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
+                Text(title).font(.footnote).singleLineButton()
             }
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.roundedRectangle(radius: 12))
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)  // keeps the three buttons identical
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)  // keeps buttons in a row identical
+        .accessibilityLabel(accessibility ?? title)
     }
 
     private var textHint: String {
@@ -267,7 +273,7 @@ struct RemoteView: View {
                     haptic()
                     nav(.ok)
                 } label: {
-                    Text("OK").font(.title2.bold()).frame(width: 80, height: 80)
+                    Text("OK").font(.title2.bold()).singleLineButton().frame(width: 80, height: 80)
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.circle)

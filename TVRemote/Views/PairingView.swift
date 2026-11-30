@@ -18,6 +18,7 @@ struct PairingView: View {
                     switch pairing.phase {
                     case .idle:
                         Button("Start pairing") { pairing.start(host: host) }
+                            .singleLineButton()
                     case .connecting:
                         ProgressView("Connecting…")
                     case .enterCode:
@@ -26,6 +27,7 @@ struct PairingView: View {
                             .autocorrectionDisabled()
                             .font(.title2.monospaced())
                         Button("Pair") { pairing.submit(code: code) }
+                            .singleLineButton()
                             .disabled(code.count != 6)
                     case .verifying:
                         ProgressView("Checking…")
@@ -36,6 +38,7 @@ struct PairingView: View {
                             onPaired()
                             dismiss()
                         }
+                        .singleLineButton()
                     }
                 }
                 if let error = pairing.errorMessage {

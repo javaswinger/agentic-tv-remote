@@ -63,4 +63,7 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - A simulator run for screenshots used the real IPs and connected to the living room box. Later runs left out `Rooms.plist`.
 - After that reinstall, iOS said the app was unverified. Verify failed three times on Wi-Fi and worked on cellular; the cause in the phone's Wi-Fi connection was never found. Steps are in the README.
 
+- The user couldn't tell what the icon-only channel and Play/Pause buttons did ("keyboard icon" was Guide). Added visible labels and a rule: button labels never wrap, ordinary text may. The user checked it on the phone and kept all of it.
+- Play/Pause goes to the DirecTV box even when the Samsung is highlighted. Which streaming apps respond to it is still unconfirmed.
+
 **Next:** add an app icon; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
