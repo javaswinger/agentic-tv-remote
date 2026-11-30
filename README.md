@@ -168,7 +168,7 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
-- [ ] First Xcode build (written without a compiler, so expect small fixes)
+- [ ] First Xcode build (sources compile for Mac Catalyst with a stand-in for `@State`; the real iOS build still needs Xcode and XcodeGen)
 - [ ] Samsung: does `ms.remote.imeStart` fire on recent (2026) Samsung models?
 - [ ] DirecTV box: pairing and text in YouTube on the box from this app
 - [ ] DIRECTV search: best press delay without dropped letters

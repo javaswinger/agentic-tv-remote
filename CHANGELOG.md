@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fixed a compile error in the hex-string parser used for pairing codes (`ClientIdentity.swift`)
+- Added the missing `.gitignore` so private and generated files stay out of git
+
 ## 0.1 (2026-11-29)
 
 First version.

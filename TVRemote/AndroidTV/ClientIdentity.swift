@@ -75,7 +75,7 @@ struct RSAKeyParts {
 
 extension Array where Element == UInt8 {
     init?(hex: String) {
-        let chars = Array(hex)
+        let chars = [Character](hex)  // a bare `Array` here would mean Array<UInt8>
         guard chars.count % 2 == 0 else { return nil }
         var bytes: [UInt8] = []
         var i = 0

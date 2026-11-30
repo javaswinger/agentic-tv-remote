@@ -111,6 +111,28 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Suggested names (`remote-by-prompt` and others) and wrote this file.
 
+## 8. First build on the Mac
+
+> ead CLAUDE.md, the README and docs/JOURNAL.md, then run the build and fix any errors.
+
+→ Xcode and XcodeGen weren't installed, so the real build couldn't run. Claude compiled the sources another way, fixed the one compile error, and found that private files had been pushed to the public repo.
+
+> I cannot find how to make the Github public repo private
+
+→ Claude gave the command and the website steps.
+
+> *[pasted output of the failed command]*
+
+→ The command had wrapped onto two lines. Claude reran it on one line and confirmed the repo was private.
+
+> I deleted the repo
+
+→ Claude confirmed it was gone from GitHub, warned that the local history still held the private files, and proposed a local cleanup.
+
+> yes go ahead
+
+→ Added `.gitignore`, rebuilt and purged the local history, replaced the certificate and password, and scanned every commit.
+
 ---
 
 ## What worked about these prompts
