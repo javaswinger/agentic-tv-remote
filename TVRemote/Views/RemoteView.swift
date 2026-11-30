@@ -10,7 +10,6 @@ enum ControlTarget: String, CaseIterable, Identifiable {
 enum TextMode: String, CaseIterable, Identifiable {
     case app = "Apps"
     case search = "DirecTV search"
-    case samsung = "Samsung"
     var id: Self { self }
 }
 
@@ -67,14 +66,9 @@ struct RemoteView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                statusCard
+                deviceCard
                 powerRow
                 textCard
-
-                Picker("Arrows control", selection: $target) {
-                    ForEach(ControlTarget.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
 
                 dpad
 
@@ -116,44 +110,62 @@ struct RemoteView: View {
 
     // MARK: - Sections
 
-    private var statusCard: some View {
+    /// Segmented control: the highlighted device is the one the remote controls.
+    private var deviceCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            statusRow(title: "Samsung TV", ok: tv.isConnected, detail: tv.status) {
-                if !tv.isConnected { Button("Connect") { tv.connect() }.font(.footnote) }
+            HStack(spacing: 4) {
+                deviceSegment(.tv, connected: tv.isConnected)
+                deviceSegment(.directv, connected: box.isConnected)
             }
-            statusRow(title: "DirecTV", ok: box.isConnected, detail: box.status) {
-                if !box.isConnected {
-                    HStack {
-                        Button("Connect") { box.connect() }
-                        if box.needsPairing { Button("Pair") { showPairing = true } }
-                    }
-                    .font(.footnote)
+            .padding(4)
+            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+
+            HStack(alignment: .firstTextBaseline) {
+                Text(target == .tv ? tv.status : box.status)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if target == .tv {
+                    if !tv.isConnected { Button("Connect") { tv.connect() } }
+                } else if !box.isConnected {
+                    Button("Connect") { box.connect() }
+                    if box.needsPairing { Button("Pair") { showPairing = true } }
                 }
             }
+            .font(.footnote)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func statusRow<Actions: View>(title: String, ok: Bool, detail: String,
-                                          @ViewBuilder actions: () -> Actions) -> some View {
-        HStack(alignment: .top) {
-            Circle().fill(ok ? Color.green : Color.orange).frame(width: 10, height: 10).padding(.top, 5)
-            VStack(alignment: .leading) {
-                Text(title).font(.subheadline.bold())
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+    private func deviceSegment(_ device: ControlTarget, connected: Bool) -> some View {
+        let active = target == device
+        return Button {
+            haptic()
+            note = nil
+            target = device
+        } label: {
+            HStack(spacing: 8) {
+                Circle().fill(connected ? Color.green : Color.orange).frame(width: 10, height: 10)
+                Text(device.rawValue).font(.subheadline.weight(active ? .semibold : .regular))
             }
-            Spacer()
-            actions()
+            .foregroundStyle(active ? Color.white : Color.primary)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(active ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(device.rawValue), \(connected ? "connected" : "not connected")")
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private var powerRow: some View {
         HStack {
             Button {
                 haptic()
-                box.sendKey(KeyCode.wakeUp)   // HDMI-CEC wakes the TV too
+                box.powerOn()         // HDMI-CEC turns the TV on too
+                tv.connectWhenOn()    // keep trying while the TV starts up
             } label: {
                 Label("On", systemImage: "power").frame(maxWidth: .infinity)
             }
@@ -162,8 +174,9 @@ struct RemoteView: View {
 
             Button {
                 haptic()
-                tv.sendKey("KEY_POWER")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { box.sendKey(KeyCode.sleep) }
+                box.cancelPowerOn()
+                tv.powerOff()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { box.powerOff() }
             } label: {
                 Label("Off", systemImage: "power").frame(maxWidth: .infinity)
             }
@@ -175,10 +188,12 @@ struct RemoteView: View {
 
     private var textCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Send text to", selection: $textMode) {
-                ForEach(TextMode.allCases) { Text($0.rawValue).tag($0) }
+            if target == .directv {
+                Picker("Send text to", selection: $textMode) {
+                    ForEach(TextMode.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
 
             Text(textHint).font(.footnote).foregroundStyle(.secondary)
 
@@ -194,7 +209,7 @@ struct RemoteView: View {
                     .disabled(box.isTyping || text.isEmpty)
             }
 
-            if textMode == .search {
+            if target == .directv, textMode == .search {
                 HStack {
                     Button("New search screen") { keyboard.reset() }
                     Spacer()
@@ -216,14 +231,15 @@ struct RemoteView: View {
     }
 
     private var textHint: String {
+        if target == .tv {
+            return tv.imeActive ? "Samsung keyboard is open. Ready to type."
+                                : "Apps built into the Samsung TV. Select a text box on the TV first."
+        }
         switch textMode {
         case .app:
             return "YouTube, Netflix and other apps on the DirecTV box. Select the app's search box first."
         case .search:
             return "Open DirecTV search first. The app types it on the on-screen keyboard for you."
-        case .samsung:
-            return tv.imeActive ? "Samsung keyboard is open. Ready to type."
-                                : "Apps built into the Samsung TV. Select a text box on the TV first."
         }
     }
 
@@ -291,6 +307,12 @@ struct RemoteView: View {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return }
         note = nil
+        if target == .tv {
+            if !tv.imeActive { note = "No Samsung keyboard open. Select a text box on the TV first." }
+            tv.sendText(value)
+            text = ""
+            return
+        }
         switch textMode {
         case .app:
             if !box.isConnected { note = "DirecTV box isn't connected." }
@@ -302,9 +324,6 @@ struct RemoteView: View {
             if !plan.skipped.isEmpty {
                 note = "Skipped \"\(String(plan.skipped))\". Only letters and spaces for now."
             }
-        case .samsung:
-            if !tv.imeActive { note = "No Samsung keyboard open. Select a text box on the TV first." }
-            tv.sendText(value)
         }
         text = ""
     }

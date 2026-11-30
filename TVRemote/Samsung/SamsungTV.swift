@@ -12,6 +12,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
 
     private var session: URLSession?
     private var socket: URLSessionWebSocketTask?
+    private var reconnectID = 0
     private var tokenKey: String { "samsungToken.\(host)" }
 
     init(host: String) {
@@ -24,7 +25,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
             status = "Add the TV's IP in Settings"
             return
         }
-        disconnect()
+        closeSocket()
 
         var c = URLComponents()
         c.scheme = "wss"
@@ -48,6 +49,38 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
     }
 
     func disconnect() {
+        reconnectID += 1
+        closeSocket()
+    }
+
+    /// Turns the TV off. Its network goes down too, so drop the connection afterwards.
+    func powerOff() {
+        reconnectID += 1
+        guard isConnected else { return }
+        sendKey("KEY_POWER")
+        let id = reconnectID
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, self.reconnectID == id else { return }
+            self.closeSocket()
+            self.status = "Off"
+        }
+    }
+
+    /// Keeps trying to connect while the TV starts up.
+    func connectWhenOn(attempts: Int = 8) {
+        reconnectID += 1
+        tryConnect(attempts: attempts, id: reconnectID)
+    }
+
+    private func tryConnect(attempts: Int, id: Int) {
+        guard reconnectID == id, !isConnected, attempts > 0 else { return }
+        connect()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            self?.tryConnect(attempts: attempts - 1, id: id)
+        }
+    }
+
+    private func closeSocket() {
         socket?.cancel(with: .goingAway, reason: nil)
         socket = nil
         session?.invalidateAndCancel()
@@ -88,11 +121,11 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
                     self.receive(on: ws)
                 case .success:
                     self.receive(on: ws)
-                case .failure:
+                case .failure(let error):
                     self.isConnected = false
                     self.imeActive = false
-                    if !self.status.hasPrefix("TV said no") {
-                        self.status = "TV off or unreachable"
+                    if !self.status.hasPrefix("TV said no"), !self.status.hasPrefix("Allow it") {
+                        self.status = "Can't reach \(self.host): \(error.localizedDescription)"
                     }
                 }
             }

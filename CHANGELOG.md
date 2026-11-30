@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Fixed a compile error in the hex-string parser used for pairing codes (`ClientIdentity.swift`)
+- Segmented control picks the active device (Samsung or DirecTV), with a connection dot on each; arrows and text follow it
+- On reconnects to the DirecTV box before waking it, then keeps trying to reach the TV; Off drops the TV connection
+- Connection errors now show the address and the real error, and an unpaired box says so
 - Added the missing `.gitignore` so private and generated files stay out of git
 
 ## 0.1 (2026-11-29)

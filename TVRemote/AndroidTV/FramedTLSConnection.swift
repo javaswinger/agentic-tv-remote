@@ -18,6 +18,11 @@ final class FramedTLSConnection {
     private var buffer: [UInt8] = []
     private var finished = false
 
+    /// True once the TCP/TLS handshake completed.
+    private(set) var becameReady = false
+    /// True if the failure was in TLS (an unpaired box rejects our certificate).
+    private(set) var tlsFailed = false
+
     /// The device's certificate (needed to compute the pairing secret).
     var serverCertificate: SecCertificate? { peer.certificate }
 
@@ -49,11 +54,10 @@ final class FramedTLSConnection {
             guard let self else { return }
             switch state {
             case .ready:
+                self.becameReady = true
                 self.onReady?()
-            case .waiting(let error):
-                self.finish(error.localizedDescription)
-            case .failed(let error):
-                self.finish(error.localizedDescription)
+            case .waiting(let error), .failed(let error):
+                self.finish(error)
             case .cancelled:
                 self.finish(nil)
             default:
@@ -78,11 +82,12 @@ final class FramedTLSConnection {
         connection.cancel()
     }
 
-    private func finish(_ error: String?) {
+    private func finish(_ error: NWError?) {
         guard !finished else { return }
         finished = true
+        if case .tls? = error { tlsFailed = true }
         connection.cancel()
-        onClosed?(error)
+        onClosed?(error?.localizedDescription)
     }
 
     private func receive() {
@@ -93,7 +98,7 @@ final class FramedTLSConnection {
                 self.drain()
             }
             if isComplete || error != nil {
-                self.finish(error?.localizedDescription)
+                self.finish(error)
                 return
             }
             self.receive()

@@ -39,6 +39,12 @@ final class AndroidTVRemote: ObservableObject {
     private var hasImeCounter = false
     private var hasFieldCounter = false
 
+    /// Whether the box says it's on (nil = it hasn't told us).
+    private var isOn: Bool?
+    /// Connection attempts left for a pending power-on (0 = none pending).
+    private var powerOnAttempts = 0
+    private var powerOnID = 0
+
     /// PING | KEY | IME | POWER | VOLUME | APP_LINK
     private static let features = 1 | 2 | 4 | 32 | 64 | 512
 
@@ -53,28 +59,89 @@ final class AndroidTVRemote: ObservableObject {
         }
         connection?.close()
         isConnected = false
+        isOn = nil
         status = "Connecting…"
         let conn = FramedTLSConnection(host: host, port: 6466, identity: ClientIdentity.identity)
         conn.onMessage = { [weak self] in self?.handle($0) }
-        conn.onClosed = { [weak self] _ in
-            guard let self else { return }
+        conn.onClosed = { [weak self, weak conn] error in
+            guard let self, let conn else { return }
             if self.isConnected {
                 self.status = "Disconnected"
-            } else {
+            } else if conn.becameReady || conn.tlsFailed {
+                // Reachable, but it dropped us before the remote session started.
                 self.needsPairing = true
-                self.status = "Couldn't connect. Pair it, or check the IP"
+                self.status = "Not paired yet. Tap Pair"
+            } else {
+                self.needsPairing = false
+                self.status = "Can't reach \(self.host): \(error ?? "connection closed")"
             }
             self.isConnected = false
+            self.retryPowerOn()
         }
         connection = conn
         conn.start()
     }
 
     func disconnect() {
+        cancelPowerOn()
         connection?.close()
         connection = nil
         isConnected = false
         status = "Not connected"
+    }
+
+    // MARK: - Power
+
+    /// Wakes the box. Always reconnects first: a session from before it slept may be dead.
+    func powerOn() {
+        powerOnID += 1
+        powerOnAttempts = 4
+        connect()
+    }
+
+    func powerOff() {
+        cancelPowerOn()
+        sendKey(KeyCode.sleep)
+    }
+
+    func cancelPowerOn() {
+        powerOnID += 1
+        powerOnAttempts = 0
+    }
+
+    private func retryPowerOn() {
+        guard powerOnAttempts > 1, !needsPairing else {
+            powerOnAttempts = 0
+            return
+        }
+        powerOnAttempts -= 1
+        let id = powerOnID
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.powerOnID == id, !self.isConnected else { return }
+            self.connect()
+        }
+    }
+
+    /// Runs once the new session is live.
+    private func wake() {
+        powerOnAttempts = 0
+        let id = powerOnID
+        // Let the box report whether it's on before pressing anything.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
+            guard let self, self.powerOnID == id else { return }
+            let wasOff = self.isOn == false
+            self.sendKey(KeyCode.wakeUp)
+            guard wasOff else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self, self.powerOnID == id else { return }
+                // POWER is a toggle, so only use it if the box still says it's off.
+                if self.isOn == false { self.sendKey(KeyCode.power) }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                guard let self, self.powerOnID == id else { return }
+                self.sendKey(KeyCode.home)   // a key press prompts CEC to turn on the TV
+            }
+        }
     }
 
     func sendKey(_ code: Int) {
@@ -150,6 +217,9 @@ final class AndroidTVRemote: ObservableObject {
             isConnected = true
             needsPairing = false
             status = "Connected"
+            if powerOnAttempts > 0 { wake() }
+        } else if let start = m.message(40) {           // remote_start: is the box on?
+            isOn = (start.int(1) ?? 0) != 0
         } else if let ping = m.message(8) {             // remote_ping_request
             let value = ping.int(1) ?? 0
             send { w in w.message(9) { p in p.int(1, value) } }
