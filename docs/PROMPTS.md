@@ -133,6 +133,68 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Added `.gitignore`, rebuilt and purged the local history, replaced the certificate and password, and scanned every commit.
 
+> yes to both - I install Xcode already so how do I install XcodeGen?
+
+→ Switched commits to a noreply email, pushed to a new private repo, and installed XcodeGen with Homebrew. The unsigned iOS build succeeded; the signed build needs a team ID.
+
+> I an stuck on this step: With a free account, open TVRemote.xcodeproj, choose your Personal Team under Signing & Capabilities, and look for DEVELOPMENT_TEAM in Build Settings.
+
+→ Claude read the team ID from Xcode's settings and filled in the git-ignored config.
+
+> in Xcode it says the app is running but I don't see an icon on my iPhone - I definitely forgot to mention that my iPhone is a 12 pro so I hope that will not be a problem
+
+→ The phone was fine; the app wasn't installed. Claude installed it from the command line.
+
+> I got "TV off or unreachable" when I tried to connect to "Samsung TV" and I am on the same network
+
+> I never made the [mesh brand] changes so maybe that caused the problem?
+
+> my iPhone IP = [IP] I am currently in the living room so should I check that [IP] is the Samsung TV IP?
+
+> my iPhone IP as the previous one was typo = [IP]
+
+→ The app was using the example IPs. Claude found the real ones over mDNS.
+
+> it connected to the Samssung TV
+
+> I get an error: Couldn't connect, Pair it, or check the IP
+
+> I had to pair it first
+
+→ First pairing and first control of real hardware.
+
+> 1 yes 2 yes 3 yes 4 yes 5 sending text did not work 6 off worked but now I cannot turn it back on. I think the Samsung TV and DirecTV should be a segmented control to show which one is currently active as I tap one (which are both connected) and On/off buttons do not work for eithe
+
+→ Added the segmented control, reworked On/Off, and made connection errors specific.
+
+> I turned the TV off which makes me think the app cannot connect with the Samsung TV is off
+
+→ Correct: the TV had dropped off the network, but the box hadn't.
+
+> now everything is working - my iPhone 12 pro prefers using the "[provider Wi-Fi]" WI-FI connection of [IP] so if I received a text it automatically switched to that network or if I search on my phone as sometimes using "[mesh Wi-Fi]" I get network unreachable from the living room or dining room
+
+→ Two separate networks. Claude recommended Access Point mode on the mesh.
+
+> I switched [mesh brand] to be "Access Point" and rebooted the living room TV and direcTV device
+
+→ Everything landed on one subnet; Claude found the new addresses.
+
+> on my provider's router how do I reserve IP addresses?
+
+> I turned on the master bedroom TV
+
+> I am in the router now as I found the password so what IPs do I need to allocate in Home Network > IP Allocation ?
+
+> I allocated all of them can you check them for me?
+
+> I restrated the router
+
+→ Claude listed the addresses to reserve, found the bedroom TV, and confirmed all four devices kept their addresses after the restart.
+
+> I verified everything worked - go ahead and wrap-up
+
+→ Updated the notes, scanned for private details, committed and pushed.
+
 ---
 
 ## What worked about these prompts

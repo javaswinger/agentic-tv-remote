@@ -5,7 +5,7 @@ type on the iPhone keyboard or dictate, and the text lands on the TV.
 
 | Feature | How it works |
 |---|---|
-| Arrows / OK / Back / Home | Sent to the DirecTV box or the Samsung, whichever you pick |
+| Arrows / OK / Back / Home | Sent to the device highlighted in the segmented control at the top |
 | Text in YouTube, Netflix, etc. on the DirecTV box | Android TV remote protocol (the one the Google TV app uses) |
 | DirecTV's own search | Auto-types on DirecTV's 2×13 on-screen keyboard. ⏪ deletes, ⏩ adds a space |
 | Text in Samsung's built-in apps | Samsung WebSocket API (only works if that app uses Samsung's system keyboard) |
@@ -125,7 +125,10 @@ The secret is `SHA-256(client modulus ‖ client exponent ‖ server modulus ‖
 | `remote_configure` (1) | `remote_configure {code1: 615, device_info {...}}`. 615 is the feature mask PING+KEY+IME+POWER+VOLUME+APP_LINK |
 | `remote_set_active` (2) | `remote_set_active {active: 615}`; the remote is now live |
 | `remote_ping_request` (8), every ~5 s | `remote_ping_response {val1}` (9). Missed pings drop the connection |
+| `remote_start {started}` (40) | none; `started` says whether the box is on |
 | `remote_ime_key_inject` (20), `remote_ime_show_request` (22), `remote_ime_batch_edit` (21) | none; the app stores the IME counters they contain |
+
+**Power On** always opens a new session first (one from before the box slept may be dead), then sends Wake (224). If the box reported it was off, the app follows with Power (26, only if it still says off) and Home, because a key press prompts CEC to turn on the TV.
 
 Commands the app sends:
 - **Key:** `remote_key_inject {key_code, direction: SHORT(3)}` (10)
@@ -140,7 +143,7 @@ Android key codes used:
 | D-pad up / down / left / right | 19 / 20 / 21 / 22 | Rewind / Fast-forward | 89 / 90 |
 | D-pad center (OK) | 23 | Mute | 164 |
 | Channel up / down | 166 / 167 | Guide | 172 |
-| Sleep / Wake up | 223 / 224 | | |
+| Sleep / Wake up | 223 / 224 | Power (toggle) | 26 |
 
 ### 3. DIRECTV search: auto-typing on the on-screen keyboard
 
@@ -168,11 +171,11 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
-- [ ] First Xcode build (sources compile for Mac Catalyst with a stand-in for `@State`; the real iOS build still needs Xcode and XcodeGen)
-- [ ] Samsung: does `ms.remote.imeStart` fire on recent (2026) Samsung models?
-- [ ] DirecTV box: pairing and text in YouTube on the box from this app
-- [ ] DIRECTV search: best press delay without dropped letters
-- [ ] Power: do On (wake + CEC) and Off behave on both TVs?
+- [x] First signed build on an iPhone
+- [x] Samsung: text works on recent (2026) models in the apps tried (reported by the user; an earlier attempt failed for an unknown reason)
+- [x] DirecTV box: pairing and text in YouTube on the box from this app
+- [x] DIRECTV search: typing works at the default press delay
+- [x] Power: Off and On work in both rooms (reported by the user)
 - [ ] Digits in DIRECTV search (`123` page layout still to map)
 
 ## Credits

@@ -47,4 +47,16 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - Privacy cleanup: made the GitHub repo private, then the repo was deleted. Added the missing `.gitignore`, rebuilt the local history without the private files, purged the old commit, and generated a new certificate and password. Copies made while the repo was public can't be ruled out.
 - A command Claude suggested failed because it wrapped onto two lines when pasted; Claude reran it on one line.
 
-**Next:** create a new private GitHub repo and push the clean history; install Xcode and XcodeGen; run the real build.
+- Switched all commits to a GitHub noreply address and pushed the clean history to a new private repo.
+- With Xcode and XcodeGen installed, the unsigned iOS build succeeded with no further code changes. The documented (signed) build failed only because no development team is set.
+
+- First run on a real iPhone. Xcode said the app was running, but the phone didn't list it; installing from the command line worked. Cause unknown.
+- "TV off or unreachable" was really the bundled example IPs. "Couldn't connect. Pair it, or check the IP" just meant not paired. Vague messages cost several rounds.
+- Worked on hardware: Samsung connection, DirecTV pairing and arrows, YouTube text, DIRECTV search typing, dictation, Off.
+- Didn't work: Samsung text (cause unknown); On after Off. With everything off, the TV was off the network but the box still answered.
+- Added the segmented device control, reworked On and Off, and made the errors specific.
+- The phone kept switching between two Wi-Fi networks, and only one reached the devices. Claude had advised against Access Point mode earlier because it changes every IP; with the switching explained, it became the fix. All devices moved to one subnet, and Claude found the new addresses over mDNS.
+- The user reserved all four addresses on the router. After a router restart every device kept its address. (The reservations themselves were not visible to Claude.)
+- Final result, reported by the user: everything in the test list worked, including both rooms, both Wi-Fi networks, On after Off, and Samsung text. Why Samsung text failed the first time was never found.
+
+**Next:** add an app icon; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
