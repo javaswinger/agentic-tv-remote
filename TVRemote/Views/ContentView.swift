@@ -18,6 +18,8 @@ struct ContentView: View {
                                            description: Text("Add a room in Settings."))
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color("AppBackground").ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) { topBar }
             .onAppear { selected = roomSelection(selected, from: [], to: store.rooms) }
@@ -49,7 +51,7 @@ struct ContentView: View {
             .foregroundStyle(Color.primary)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Color(.tertiarySystemFill), in: Capsule())
+            .background(Color("ButtonFill"), in: Capsule())
             .contentShape(Capsule())
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -57,7 +59,7 @@ struct ContentView: View {
         .accessibilityHint("Choose a room or open Settings")
         .padding(.horizontal)
         .padding(.vertical, 4)
-        .background(.bar)
+        .background(Color("AppBackground"))
     }
 
     private func roomName(_ i: Int) -> String {

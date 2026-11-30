@@ -129,7 +129,7 @@ struct RemoteView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .background(Color("CardBackground"), in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// Connection state in words as well as color. Actions show only when disconnected.
@@ -185,7 +185,11 @@ struct RemoteView: View {
 
             HStack {
                 TextField("Type, or tap the keyboard's mic", text: $text)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(Color("FieldBackground"), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor.opacity(0.25)))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.send)
@@ -194,6 +198,7 @@ struct RemoteView: View {
                     .singleLineButton()
                     .fixedSize()
                     .buttonStyle(.borderedProminent)
+                    .tint(Color("AccentFill"))   // white text needs the darker teal
                     .disabled(box.isTyping || text.isEmpty)
             }
 
@@ -213,7 +218,7 @@ struct RemoteView: View {
             }
         }
         .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .background(Color("CardBackground"), in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// Icon over a visible title. Equal width in a row; the title never wraps.
@@ -228,9 +233,10 @@ struct RemoteView: View {
                 Text(title).font(.footnote).singleLineButton()
             }
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+            .padding(.vertical, 7)
+            .padding(.horizontal, 6)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: 12))
+        .buttonStyle(SoftButtonStyle(shape: RoundedRectangle(cornerRadius: 12)))
         .dynamicTypeSize(...DynamicTypeSize.xLarge)  // keeps buttons in a row identical
         .accessibilityLabel(accessibility ?? title)
     }
@@ -260,6 +266,7 @@ struct RemoteView: View {
                     Text("OK").font(.title2.bold()).singleLineButton().frame(width: 80, height: 80)
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(Color("AccentFill"))
                 .buttonBorderShape(.circle)
                 roundButton("chevron.right", "Right", size: 64) { nav(.right) }
             }
@@ -287,10 +294,9 @@ struct RemoteView: View {
             haptic()
             action()
         } label: {
-            Image(systemName: icon).font(.title3).frame(width: size, height: size)
+            Image(systemName: icon).font(.title3).frame(width: size + 14, height: size + 14)
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.circle)
+        .buttonStyle(SoftButtonStyle(shape: Circle()))
         .accessibilityLabel(label)
     }
 

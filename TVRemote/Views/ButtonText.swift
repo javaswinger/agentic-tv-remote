@@ -6,3 +6,16 @@ extension View {
         lineLimit(1).minimumScaleFactor(0.6)
     }
 }
+
+/// Teal-tinted button (the system bordered style is gray, which looks muddy on teal).
+struct SoftButtonStyle<S: InsettableShape>: ButtonStyle {
+    let shape: S
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Color.accentColor)
+            .background(Color("ButtonFill"), in: shape)
+            .contentShape(shape)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}

@@ -72,4 +72,7 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 
 - App icon: three concepts drawn in code; the user picked the remote, asked for a flat background and no typed lines, and added chevrons and a yellow line. Claude's tweak (thicker chevrons, four dots) was for legibility at home-screen size. VS Code quit midway; no work was lost.
 
-**Next:** map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
+- Teal color scheme. Claude first changed only the accent; the user expected tinted backgrounds too. Tinting them exposed muddy gray system buttons, a black text field and gray Settings rows, which got matching colors. The icon's own teal was too light for small text, so darker and brighter shades are used. The user approved it on the phone.
+- Not verified: the pairing screen's new colors, contrast of the gray hint text, and Play/Pause in streaming apps.
+
+**Next:** consider muting the green/red power buttons and darkening hint text; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
