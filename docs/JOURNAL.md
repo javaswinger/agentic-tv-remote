@@ -66,4 +66,6 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - The user couldn't tell what the icon-only channel and Play/Pause buttons did ("keyboard icon" was Guide). Added visible labels and a rule: button labels never wrap, ordinary text may. The user checked it on the phone and kept all of it.
 - Play/Pause goes to the DirecTV box even when the Samsung is highlighted. Which streaming apps respond to it is still unconfirmed.
 
+- The custom device selector and the room picker in the navigation bar didn't look like standard segmented controls, and "Living Room" nearly touched its segment's edge. Both are now system controls, with status in labeled rows. The user approved it on the phone.
+
 **Next:** add an app icon; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

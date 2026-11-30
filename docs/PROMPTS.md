@@ -241,6 +241,14 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Installed on the phone, approved and committed.
 
+> 4. the device list at the top does not look like a standard segmented control and "Living Room" does not have enough horizontal padding and then "L" and "m" almost touch the edge
+
+→ Replaced both the room and device selectors with standard, full-width segmented controls.
+
+> those all look good
+
+→ Approved and committed.
+
 ---
 
 ## What worked about these prompts

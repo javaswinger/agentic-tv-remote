@@ -18,24 +18,32 @@ struct ContentView: View {
                                            description: Text("Add a room in Settings."))
                 }
             }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Room", selection: $selected) {
-                        ForEach(store.rooms.indices, id: \.self) { i in
-                            Text(store.rooms[i].name).tag(i)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 280)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { topBar }
             .sheet(isPresented: $showSettings) {
                 SettingsView(store: store)
             }
         }
+    }
+
+    /// Room picker and settings. Not in the navigation bar, which squeezes the segments.
+    private var topBar: some View {
+        HStack(spacing: 12) {
+            Picker("Room", selection: $selected) {
+                ForEach(store.rooms.indices, id: \.self) { i in
+                    Text(store.rooms[i].name).tag(i)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape").font(.title3).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Settings")
+        }
+        .padding(.leading)
+        .padding(.trailing, 8)
+        .padding(.vertical, 4)
+        .background(.bar)
     }
 }

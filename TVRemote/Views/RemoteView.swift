@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 enum ControlTarget: String, CaseIterable, Identifiable {
-    case directv = "DirecTV box"
     case tv = "Samsung TV"
+    case directv = "DirecTV box"
     var id: Self { self }
 }
 
@@ -110,56 +110,40 @@ struct RemoteView: View {
 
     // MARK: - Sections
 
-    /// Segmented control: the highlighted device is the one the remote controls.
+    /// The selected device is the one the remote controls; both can stay connected.
     private var deviceCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 4) {
-                deviceSegment(.tv, connected: tv.isConnected)
-                deviceSegment(.directv, connected: box.isConnected)
+            Picker("Device", selection: $target) {
+                ForEach(ControlTarget.allCases) { Text($0.rawValue).tag($0) }
             }
-            .padding(4)
-            .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+            .pickerStyle(.segmented)
+            .onChange(of: target) { note = nil }
 
-            HStack(alignment: .firstTextBaseline) {
-                Text(target == .tv ? tv.status : box.status)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if target == .tv {
-                    if !tv.isConnected { Button("Connect") { tv.connect() }.singleLineButton().fixedSize() }
-                } else if !box.isConnected {
-                    Button("Connect") { box.connect() }.singleLineButton().fixedSize()
-                    if box.needsPairing { Button("Pair") { showPairing = true }.singleLineButton().fixedSize() }
-                }
+            statusRow("Samsung TV", connected: tv.isConnected, detail: tv.status) {
+                Button("Connect") { tv.connect() }.singleLineButton().fixedSize()
             }
-            .font(.footnote)
+            statusRow("DirecTV box", connected: box.isConnected, detail: box.status) {
+                Button("Connect") { box.connect() }.singleLineButton().fixedSize()
+                if box.needsPairing { Button("Pair") { showPairing = true }.singleLineButton().fixedSize() }
+            }
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func deviceSegment(_ device: ControlTarget, connected: Bool) -> some View {
-        let active = target == device
-        return Button {
-            haptic()
-            note = nil
-            target = device
-        } label: {
-            HStack(spacing: 8) {
-                Circle().fill(connected ? Color.green : Color.orange).frame(width: 10, height: 10)
-                Text(device.rawValue).font(.subheadline.weight(active ? .semibold : .regular))
-                    .singleLineButton()
-            }
-            .foregroundStyle(active ? Color.white : Color.primary)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .background(active ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 9))
-            .contentShape(Rectangle())
+    /// Connection state in words as well as color. Actions show only when disconnected.
+    private func statusRow<Actions: View>(_ title: String, connected: Bool, detail: String,
+                                          @ViewBuilder actions: () -> Actions) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: connected ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .foregroundStyle(connected ? Color.green : Color.orange)
+                .accessibilityHidden(true)
+            Text("\(title): \(detail)").foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            if !connected { actions() }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(device.rawValue), \(connected ? "connected" : "not connected")")
-        .accessibilityAddTraits(active ? .isSelected : [])
+        .font(.footnote)
     }
 
     private var powerRow: some View {
