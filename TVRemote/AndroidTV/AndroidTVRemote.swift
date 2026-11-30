@@ -1,0 +1,173 @@
+import Foundation
+
+/// Android key codes used by the Gemini Air.
+enum KeyCode {
+    static let home = 3
+    static let back = 4
+    static let up = 19
+    static let down = 20
+    static let left = 21
+    static let right = 22
+    static let center = 23
+    static let volumeUp = 24
+    static let volumeDown = 25
+    static let power = 26
+    static let enter = 66
+    static let playPause = 85
+    static let rewind = 89        // DirecTV search: delete
+    static let fastForward = 90   // DirecTV search: space
+    static let mute = 164
+    static let channelUp = 166
+    static let channelDown = 167
+    static let guide = 172
+    static let sleep = 223
+    static let wakeUp = 224
+}
+
+/// Remote control for the DirecTV Gemini Air (Android TV remote protocol, port 6466).
+final class AndroidTVRemote: ObservableObject {
+    @Published var status = "Not connected"
+    @Published var isConnected = false
+    @Published var needsPairing = false
+    @Published var isTyping = false
+
+    let host: String
+
+    private var connection: FramedTLSConnection?
+    private var imeCounter = 0
+    private var fieldCounter = 0
+    private var hasImeCounter = false
+    private var hasFieldCounter = false
+
+    /// PING | KEY | IME | POWER | VOLUME | APP_LINK
+    private static let features = 1 | 2 | 4 | 32 | 64 | 512
+
+    init(host: String) {
+        self.host = host
+    }
+
+    func connect() {
+        guard !host.isEmpty else {
+            status = "Add the DirecTV box's IP in Settings"
+            return
+        }
+        connection?.close()
+        isConnected = false
+        status = "Connecting…"
+        let conn = FramedTLSConnection(host: host, port: 6466, identity: ClientIdentity.identity)
+        conn.onMessage = { [weak self] in self?.handle($0) }
+        conn.onClosed = { [weak self] _ in
+            guard let self else { return }
+            if self.isConnected {
+                self.status = "Disconnected"
+            } else {
+                self.needsPairing = true
+                self.status = "Couldn't connect. Pair it, or check the IP"
+            }
+            self.isConnected = false
+        }
+        connection = conn
+        conn.start()
+    }
+
+    func disconnect() {
+        connection?.close()
+        connection = nil
+        isConnected = false
+        status = "Not connected"
+    }
+
+    func sendKey(_ code: Int) {
+        guard isConnected else { return }
+        send { w in
+            w.message(10) { k in      // remote_key_inject
+                k.int(1, code)
+                k.int(2, 3)           // SHORT press
+            }
+        }
+    }
+
+    /// Presses keys one after another (used for DirecTV's on-screen keyboard).
+    func sendKeys(_ codes: [Int], interval: TimeInterval) {
+        guard isConnected, !codes.isEmpty else { return }
+        isTyping = true
+        for (i, code) in codes.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + interval * Double(i)) { [weak self] in
+                self?.sendKey(code)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + interval * Double(codes.count)) { [weak self] in
+            self?.isTyping = false
+        }
+    }
+
+    /// Replaces the text in the focused text box (works in apps that use the
+    /// standard Android keyboard, e.g. YouTube — not DirecTV's own search).
+    func sendText(_ text: String) {
+        guard isConnected else { return }
+        let ime = imeCounter
+        let field = fieldCounter
+        let length = text.unicodeScalars.count
+        send { w in
+            w.message(21) { b in      // remote_ime_batch_edit
+                b.int(1, ime)
+                b.int(2, field)
+                b.message(3) { e in   // edit_info
+                    e.int(1, 1)       // insert
+                    e.message(2) { o in
+                        o.int(1, length)
+                        o.int(2, length)
+                        o.string(3, text)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Protocol
+
+    private func send(_ build: (inout ProtoWriter) -> Void) {
+        var w = ProtoWriter()
+        build(&w)
+        connection?.send(w.out)
+    }
+
+    private func handle(_ m: ProtoMessage) {
+        if m.has(1) {                                   // remote_configure
+            send { w in
+                w.message(1) { c in
+                    c.int(1, Self.features)
+                    c.message(2) { d in
+                        d.int(3, 1)
+                        d.string(4, "1")
+                        d.string(5, "atvremote")
+                        d.string(6, "1.0.0")
+                    }
+                }
+            }
+        } else if m.has(2) {                            // remote_set_active
+            send { w in w.message(2) { a in a.int(1, Self.features) } }
+            isConnected = true
+            needsPairing = false
+            status = "Connected"
+        } else if let ping = m.message(8) {             // remote_ping_request
+            let value = ping.int(1) ?? 0
+            send { w in w.message(9) { p in p.int(1, value) } }
+        } else if let inject = m.message(20) {          // remote_ime_key_inject
+            imeCounter = inject.message(1)?.int(1) ?? 0
+            fieldCounter = inject.message(2)?.int(1) ?? 0
+            hasImeCounter = imeCounter != 0
+            hasFieldCounter = fieldCounter != 0
+        } else if let show = m.message(22) {            // remote_ime_show_request
+            if let field = show.message(2) {
+                fieldCounter = field.int(1) ?? 0
+                hasFieldCounter = true
+            }
+        } else if let edit = m.message(21) {            // remote_ime_batch_edit
+            if !hasImeCounter { imeCounter = edit.int(1) ?? 0 }
+            if !hasFieldCounter { fieldCounter = edit.int(2) ?? 0 }
+        } else if m.has(3) {                            // remote_error
+            status = "The DirecTV box reported an error"
+        }
+    }
+}

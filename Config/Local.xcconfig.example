@@ -1,0 +1,11 @@
+// Local build settings. scripts/setup.sh copies this to Config/Local.xcconfig,
+// which is git-ignored. Edit Local.xcconfig, never this example.
+
+// Your Apple Developer Team ID (Xcode → Settings → Accounts → your team).
+DEVELOPMENT_TEAM =
+
+// Any unique reverse-DNS ID.
+APP_BUNDLE_ID = com.example.tvremote
+
+// Password for the locally generated client certificate (setup.sh fills this in).
+CLIENT_CERT_PASSWORD =

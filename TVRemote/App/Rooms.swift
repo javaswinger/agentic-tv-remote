@@ -1,0 +1,62 @@
+import Foundation
+
+/// A room = one Samsung TV + the DirecTV box plugged into it.
+struct Room: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    var samsungHost: String
+    var directvHost: String
+}
+
+/// Shape of entries in the optional, git-ignored Config/Rooms.plist.
+private struct RoomConfig: Decodable {
+    var name: String
+    var samsungHost: String?
+    var directvHost: String?
+}
+
+final class RoomStore: ObservableObject {
+    @Published var rooms: [Room] {
+        didSet { save() }
+    }
+
+    private static let key = "rooms.v1"
+
+    /// Rooms from the bundled Rooms.plist, if the build included one.
+    static var configuredRooms: [Room]? {
+        guard let url = Bundle.main.url(forResource: "Rooms", withExtension: "plist"),
+              let data = try? Data(contentsOf: url),
+              let configs = try? PropertyListDecoder().decode([RoomConfig].self, from: data),
+              !configs.isEmpty else { return nil }
+        return configs.map {
+            Room(name: $0.name, samsungHost: $0.samsungHost ?? "", directvHost: $0.directvHost ?? "")
+        }
+    }
+
+    init() {
+        if let data = UserDefaults.standard.data(forKey: Self.key),
+           let saved = try? JSONDecoder().decode([Room].self, from: data) {
+            rooms = saved
+        } else if let configured = Self.configuredRooms {
+            rooms = configured
+        } else {
+            rooms = [
+                Room(name: "Living Room", samsungHost: "", directvHost: ""),
+                Room(name: "Bedroom", samsungHost: "", directvHost: "")
+            ]
+        }
+    }
+
+    /// Replaces the rooms with the ones from Rooms.plist.
+    func reloadFromConfig() {
+        if let configured = Self.configuredRooms {
+            rooms = configured
+        }
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(rooms) {
+            UserDefaults.standard.set(data, forKey: Self.key)
+        }
+    }
+}

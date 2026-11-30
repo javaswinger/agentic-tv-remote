@@ -1,0 +1,182 @@
+# TV Remote
+
+A personal iPhone remote for **Samsung Tizen TVs** and **DirecTV Gemini / Gemini Air** boxes (Android TV), with real text input:
+type on the iPhone keyboard or dictate, and the text lands on the TV.
+
+| Feature | How it works |
+|---|---|
+| Arrows / OK / Back / Home | Sent to the DirecTV box or the Samsung, whichever you pick |
+| Text in YouTube, Netflix, etc. on the DirecTV box | Android TV remote protocol (the one the Google TV app uses) |
+| DirecTV's own search | Auto-types on DirecTV's 2×13 on-screen keyboard. ⏪ deletes, ⏩ adds a space |
+| Text in Samsung's built-in apps | Samsung WebSocket API (only works if that app uses Samsung's system keyboard) |
+| Volume / Mute | Samsung TV (falls back to the DirecTV box) |
+| On / Off | On wakes the DirecTV box (HDMI-CEC turns the TV on); Off turns off the TV, then sleeps the box |
+
+## How this was built
+
+The whole app was built with Claude agentic coding. [`docs/PROMPTS.md`](docs/PROMPTS.md) has every prompt in order with what it produced; [`docs/JOURNAL.md`](docs/JOURNAL.md) records what was tried, what failed and what changed.
+
+## Setup
+
+Requirements: a Mac with Xcode 15+, an iPhone on iOS 17+, and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+
+```bash
+git clone <this repo>
+cd TVRemote
+./scripts/setup.sh
+```
+
+`setup.sh` creates your local, **git-ignored** files:
+
+| File | What goes in it |
+|---|---|
+| `Config/Local.xcconfig` | `DEVELOPMENT_TEAM` (your Apple Team ID), `APP_BUNDLE_ID`, and a generated `CLIENT_CERT_PASSWORD` |
+| `Config/Rooms.plist` | Optional room names and IPs (Samsung TV + DirecTV box per room) |
+| `TVRemote/Resources/client.p12` | A client certificate + private key generated on your Mac. The DirecTV box pairs with it |
+
+Edit `Config/Local.xcconfig` (and `Config/Rooms.plist` if you like), run `./scripts/setup.sh` again, open `TVRemote.xcodeproj`, and run it on your iPhone.
+Rooms and IPs can also be entered or changed in the app's Settings.
+
+> Nothing personal is committed. IPs, Team ID, the certificate and its password stay in the ignored files above.
+> Samsung pairing tokens are stored on the phone only.
+
+## First run
+
+1. Your phone must be on the same network as the TVs.
+2. **Samsung:** the first connection shows an "Allow?" prompt on the TV. Accept it, then tap Connect.
+3. **DirecTV:** tap Pair, switch the TV to the DirecTV box, tap Start, and enter the 6-character code from the TV.
+   Every phone running a build with the same `client.p12` shares that pairing.
+
+## DirecTV search typing
+
+- Open DirecTV search (the highlight starts on the mic), choose **DirecTV search**, type, and tap Send.
+- After reopening the search screen, tap **New search screen** before typing again.
+- If letters get skipped, slow down the typing speed in Settings.
+- Letters and spaces only for now.
+
+## How it talks to each device
+
+### 1. Samsung TVs: Tizen WebSocket remote API
+
+Samsung's unofficial-but-stable local API, also used by the SmartThings app's remote. Works on Tizen TVs from 2016 on.
+Code: `TVRemote/Samsung/SamsungTV.swift`.
+
+| | |
+|---|---|
+| Endpoint | `wss://<tv-ip>:8002/api/v2/channels/samsung.remote.control?name=<base64 app name>&token=<token>` |
+| TLS | Self-signed certificate, which the app accepts for the TV's IP |
+| Port 8001 | Same API without TLS on older models. Also `http://<tv-ip>:8001/api/v2/` returns device info JSON (handy test: open it in Safari) |
+| Auth | First connection shows an **Allow / Deny** prompt on the TV. The TV then sends a token, which the app saves per TV and sends on every connect |
+| Manage allowed devices | TV Settings → Connection → External Device Manager → Device Connection Manager |
+
+Events received from the TV (JSON with an `event` field):
+
+| Event | Meaning |
+|---|---|
+| `ms.channel.connect` | Connected. `data.token` holds the token to save |
+| `ms.channel.unauthorized` | Denied on the TV |
+| `ms.channel.timeOut` | Nobody answered the Allow prompt |
+| `ms.remote.imeStart` / `ms.remote.imeEnd` | A Samsung on-screen keyboard opened or closed. Text can only be sent while it's open |
+
+Key press:
+```json
+{"method":"ms.remote.control",
+ "params":{"Cmd":"Click","DataOfCmd":"KEY_VOLUP","Option":"false","TypeOfRemote":"SendRemoteKey"}}
+```
+Keys used: `KEY_UP` `KEY_DOWN` `KEY_LEFT` `KEY_RIGHT` `KEY_ENTER` `KEY_RETURN` `KEY_HOME` `KEY_VOLUP` `KEY_VOLDOWN` `KEY_MUTE` `KEY_POWER`.
+
+Text (only while a Samsung keyboard is open):
+```json
+{"method":"ms.remote.control",
+ "params":{"Cmd":"<base64 UTF-8 text>","DataOfCmd":"base64","TypeOfRemote":"SendInputString"}}
+{"method":"ms.remote.control","params":{"TypeOfRemote":"SendInputEnd"}}
+```
+
+Limits:
+- **Power on:** when the TV is off, its network is mostly off too. Wake-on-LAN would need Apple's multicast entitlement, so the app wakes the DirecTV box instead and lets **HDMI-CEC (Anynet+)** turn the TV on.
+- **Apps with their own keyboards** (often Netflix and YouTube) never send `imeStart`, so text can't be sent to them this way. Use those apps on the DirecTV box instead.
+
+### 2. DirecTV Gemini / Gemini Air: Android TV Remote protocol v2
+
+The Gemini and Gemini Air run Android TV, which includes Google's remote service, the same one the Google TV phone app uses.
+Code: `TVRemote/AndroidTV/`.
+
+> ⚠️ Don't enable **Developer options / ADB** on a Gemini. DIRECTV says it permanently disables DIRECTV content on the device. This protocol doesn't need it.
+
+**Transport:** TLS using a client certificate (`client.p12`). Each message is a protobuf prefixed with its length as a varint. Schemas: `polo.proto` (pairing) and `remotemessage.proto` (remote), as published in androidtvremote2.
+
+**Pairing (one time), port 6467**
+
+| Step | App sends | Box replies |
+|---|---|---|
+| 1 | `pairing_request {service_name:"atvremote", client_name}` (field 10) | `pairing_request_ack` (11) |
+| 2 | `options {input_encodings {type:HEXADECIMAL, symbol_length:6}, preferred_role:INPUT}` (20) | `options` (20) |
+| 3 | `configuration {encoding {HEXADECIMAL, 6}, client_role:INPUT}` (30) | `configuration_ack` (31); a 6-character code appears on the TV |
+| 4 | `secret {secret}` (40) | `secret_ack` (41), meaning paired |
+
+Every pairing message also carries `protocol_version: 2` and `status: 200`. A wrong code comes back as status `402`.
+
+The secret is `SHA-256(client modulus ‖ client exponent ‖ server modulus ‖ server exponent ‖ last 4 hex digits of the code)`. RSA values are big-endian bytes without leading zeros. The first byte of the hash must equal the first 2 hex digits of the code, which lets the app reject typos before sending.
+
+**Remote session, port 6466** (same client certificate)
+
+| Box sends | App replies |
+|---|---|
+| `remote_configure` (1) | `remote_configure {code1: 615, device_info {...}}`. 615 is the feature mask PING+KEY+IME+POWER+VOLUME+APP_LINK |
+| `remote_set_active` (2) | `remote_set_active {active: 615}`; the remote is now live |
+| `remote_ping_request` (8), every ~5 s | `remote_ping_response {val1}` (9). Missed pings drop the connection |
+| `remote_ime_key_inject` (20), `remote_ime_show_request` (22), `remote_ime_batch_edit` (21) | none; the app stores the IME counters they contain |
+
+Commands the app sends:
+- **Key:** `remote_key_inject {key_code, direction: SHORT(3)}` (10)
+- **Text:** `remote_ime_batch_edit {ime_counter, field_counter, edit_info {insert:1, text_field_status {start:len, end:len, value:text}}}` (21). This replaces the text in the focused field. It works in apps that use the standard Android keyboard (YouTube, Netflix, …) but **not** in DIRECTV's own search.
+
+Android key codes used:
+
+| Key | Code | Key | Code |
+|---|---|---|---|
+| Home | 3 | Volume up / down | 24 / 25 |
+| Back | 4 | Play/Pause | 85 |
+| D-pad up / down / left / right | 19 / 20 / 21 / 22 | Rewind / Fast-forward | 89 / 90 |
+| D-pad center (OK) | 23 | Mute | 164 |
+| Channel up / down | 166 / 167 | Guide | 172 |
+| Sleep / Wake up | 223 / 224 | | |
+
+### 3. DIRECTV search: auto-typing on the on-screen keyboard
+
+DIRECTV's own app draws its own keyboard and ignores Android text input, so the app types the way you would with the remote, just faster.
+Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
+
+```
+[123] a b c d e f g h i j k l m [⌫]   ⌫ = Rewind (89)
+      n o p q r s t u v w x y z [␣]   ␣ = Fast-forward (90)
+```
+- When the screen opens, the highlight is on the mic. One **Down** lands on `a`.
+- For each letter, the app works out the Up/Down and Left/Right moves from its current position, then presses OK.
+- Presses are spaced by a configurable delay (default 0.12 s). "yellowstone" takes about 74 presses.
+- The app keeps track of where the highlight is, so **New search screen** resets it to the mic.
+
+## Project layout
+
+- `TVRemote/Samsung/SamsungTV.swift`: Samsung WebSocket remote (`wss://TV:8002`)
+- `TVRemote/AndroidTV/`: Android TV remote protocol: pairing (port 6467), remote (port 6466), small protobuf encoder
+- `TVRemote/DirecTV/DirecTVKeyboard.swift`: plans key presses for DirecTV's on-screen keyboard
+- `TVRemote/Views/`: SwiftUI screens
+- `project.yml`: XcodeGen project definition
+
+## Status and open questions
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
+- [ ] First Xcode build (written without a compiler, so expect small fixes)
+- [ ] Samsung: does `ms.remote.imeStart` fire on recent (2026) Samsung models?
+- [ ] DirecTV box: pairing and text in YouTube on the box from this app
+- [ ] DIRECTV search: best press delay without dropped letters
+- [ ] Power: do On (wake + CEC) and Off behave on both TVs?
+- [ ] Digits in DIRECTV search (`123` page layout still to map)
+
+## Credits
+
+Protocol details were cross-checked against [androidtvremote2](https://github.com/tronikos/androidtvremote2) and [samsungtvws](https://github.com/xchwarze/samsung-tv-ws-api).
+
+Not affiliated with Samsung, DIRECTV or Google.

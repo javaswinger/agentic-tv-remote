@@ -1,0 +1,122 @@
+# Prompts
+
+Every prompt used to build this app, in order, with what it led to. Prompts are quoted as typed, typos included.
+Private details (model numbers, network gear) are replaced with `[brackets]`.
+
+**Phase 1:** Sunday, 2026-11-29, in the Claude mobile app (iPhone). 24 prompts, about 75 minutes of active time.
+
+---
+
+## 1. Describe the idea (8:46 AM)
+
+> I want to discuss if you can help me build an iPhone app just for my wife and I to control our Samsung TVs and the apps on the TV - everyone of them have a different way to enter text so I want to trap all input on the TV and allow me to either use voice or my iPhone keyboard to type text - second feature would to control turning it on/off and changing the volume - third feature is direct TV is our provider and uses a USB controller interface so allowing text would be great as well
+
+→ Claude researched the Samsung and DirecTV control APIs, explained what's feasible, and was upfront about the main limit: apps that draw their own keyboard can't receive typed text. It asked for TV models, the DirecTV device type, and whether a Mac was available.
+
+## 2. Answer the questions
+
+> I do have a Mac but I think my developer license expired but I can fix that once everything is working - I will take photos of both TVs and I DirecTV devices plugged into our TVs by USB
+
+→ Explained that a free Apple ID is enough to develop (apps expire after 7 days), and listed which photos would help.
+
+> *[4 photos: both TV labels, the DirecTV device, its remote]*
+
+→ Identified both TVs as recent Samsung Tizen models and the "USB controller" as a **DirecTV Gemini Air running Android TV**; USB was only for power. This changed the plan: use Google's Android TV remote protocol for the box. Claude also found DIRECTV's warning that enabling Developer Options permanently disables DIRECTV content, which ruled out the risky shortcut. It proposed three 10-minute tests with existing apps before writing any code.
+
+## 3. Test with existing apps
+
+> I was able to connect to one of the TVs using Google TV but I was not able to keyboard or navigate controls as I think it got confused with TV and DirecTV
+
+→ Explained that the Google TV app can only control the DirecTV box, never the Samsung, and listed three likely causes.
+
+> I paired successfully and I am on the TV screen and the arrow buttons do not work - if I use the TV remote to navigate to a menu item then I can push the center button and that works but it went to DirecTV home page
+
+→ Diagnosis: the arrows *were* reaching the box, but the TV was showing its own screen. OK woke the box, and HDMI-CEC switched the TV's input. That also showed power-on through the box could work. First sketch of the "two brains" design (Samsung connection + DirecTV box connection).
+
+> Typing on the Google Tv app when in DirecTV on the TV does nothing
+
+→ DIRECTV's app draws its own keyboard. Claude proposed three follow-up checks: arrows, voice, and typing in a different app.
+
+> DirecTV work using Google TV voice but using my phone to navigate DirecTV keyboard is way too painful
+
+→ Clarified the idea: the *app* would do the arrow presses automatically while you just type. Asked for a photo of the DIRECTV keyboard.
+
+> *[screenshot of the Google TV app]* When I opened the YouTube app on the TV the Google TV app has nothing available
+
+→ Pointed out this was the app's playback screen, not the remote. Also flagged that the Samsung and the DirecTV box each have their own YouTube app.
+
+> When I do that it takes me to the Google TV home page - let me check the DirecTV YouTube app instead - yes that worked
+
+→ Confirmed: **typing works in normal apps on the DirecTV box**. Only DIRECTV's own search needs the workaround.
+
+> *[screenshot of SmartThings scan]* SmartThings app will not find my TV and only our neighbors unless [TV's default name] is somehow the name of my living room TV
+
+→ Looked up the model and confirmed that name was Samsung's default name for this TV.
+
+> I added the TV to smart things app but was not able to use microphone and key oars did not appear but I was able to use smart things to navigate around and open YouTube
+
+→ Design simplified: **run streaming apps on the DirecTV box**. The Samsung handles power, volume and navigation, and Samsung typing becomes a bonus. Claude laid out the build order.
+
+## 4. Network problem
+
+> Another feature I need is I have a mesh network and instead of fogging the base station I have to connect to mesh to locate and use devices - annoying for sure
+
+→ Diagnosed two separate networks (a second router), suggested fixes, and planned saved device IPs in the app.
+
+> *[screenshots of the mesh app]* [mesh brand] mesh network with one base station and 3 pods
+
+→ Confirmed the mesh was running as a router. Recommended turning off the provider router's Wi-Fi (simplest) and reserving the devices' IP addresses.
+
+## 5. Map the DIRECTV keyboard
+
+> *[photo of the DIRECTV search screen]* DirecTV keyboard
+
+→ Read the layout (2 rows × 13 letters) and spotted the remote shortcuts on the delete and space keys. Drafted the key-press planner in Swift. Asked where the highlight starts and whether the shortcuts work.
+
+> No key is highlighted in Samsung TV keyboard as it defaults to voice icon - double back icon button deletes the previous character typed - double forward icon button adds a space after the last character
+
+> "a" highlight with down arrow
+
+→ That was the last unknown. **Claude built v0.1:** a SwiftUI Xcode project of about 1,300 lines. Before delivering it, Claude downloaded the open-source libraries Home Assistant uses and decoded every message the app sends against Google's protocol schemas. It also simulated the keyboard paths.
+
+## 6. Make it a public repo
+
+> I would like to create a GitHub public repo for this as long as all custom IPs and sensitive information is handled in external property file
+
+→ Moved the Apple team ID, bundle ID, room IPs and certificate password into git-ignored config files. Removed the private key from the repo and added a setup script that generates it on your Mac. Checked that no secrets were committed. Claude couldn't push to GitHub from the phone session, so it handed over a ready-to-push repo.
+
+> I expect to constantly change things until it all works - also I need a README that contains info like the APIs being used to access the Samsung TVs
+
+→ README now documents the Samsung WebSocket API, the Android TV remote protocol, and how auto-typing works. Added `CHANGELOG.md` and an open-questions checklist.
+
+## 7. Plan the next phase and the article
+
+> I will switch to using my Mac with my Claude license as I use VS Code daily
+
+→ Recommended Claude Code in VS Code and offered a `CLAUDE.md` so the new session starts with this context.
+
+> In the end I am going to write an article on the process that was followed and how I used Claude agentic coding for everything
+
+> Yes please
+
+→ Wrote private Phase 1 notes (timeline, turning points, architecture diagram, article angles). Added `CLAUDE.md` and this repo's `docs/JOURNAL.md`, with a rule to update the journal every session.
+
+> I would rather not publish those IPs either
+
+→ Moved model numbers and network details into a git-ignored `CLAUDE.local.md`, made the public files generic, and rewrote git history so the details never appeared in any commit.
+
+> What is a good name for this project in git? I only care about direcTV and Samsung TV so I think the purpose is more how to use agentic coding and the prompts used to create a useful app for personal use
+
+> Let's start with what we have done so far as the starting point
+
+→ Suggested names (`remote-by-prompt` and others) and wrote this file.
+
+---
+
+## What worked about these prompts
+
+- **Describe the problem, not the solution.** The first prompt said what was annoying, not how to build it, which left room for research to change the plan.
+- **Send photos instead of descriptions.** Label photos identified the hardware in one step; the keyboard photo answered every layout question at once.
+- **Report what actually happened, even when it's confusing.** "It went to DirecTV home page" was the clue that explained everything.
+- **Short answers to specific questions.** `"a" highlight with down arrow` was enough. Claude asked narrow questions, so the answers could be tiny.
+- **State constraints as they come up.** Privacy ("all custom IPs… in external property file", then "I would rather not publish those IPs either") changed the repo design twice, and both times the fix was cheap because it came early.

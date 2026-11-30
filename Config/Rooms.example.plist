@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Default rooms for the app. Copy to Config/Rooms.plist (git-ignored) and fill in your IPs.
+  The app uses these on first launch; you can also edit rooms in the app's Settings.
+-->
+<plist version="1.0">
+<array>
+    <dict>
+        <key>name</key>
+        <string>Living Room</string>
+        <key>samsungHost</key>
+        <string>192.168.1.20</string>
+        <key>directvHost</key>
+        <string>192.168.1.21</string>
+    </dict>
+    <dict>
+        <key>name</key>
+        <string>Bedroom</string>
+        <key>samsungHost</key>
+        <string>192.168.1.30</string>
+        <key>directvHost</key>
+        <string>192.168.1.31</string>
+    </dict>
+</array>
+</plist>

@@ -1,0 +1,41 @@
+name: TVRemote
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+# Personal values (team ID, bundle ID, cert password) live in this git-ignored file.
+# Run scripts/setup.sh to create it from Config/Local.xcconfig.example.
+configFiles:
+  Debug: Config/Local.xcconfig
+  Release: Config/Local.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  TVRemote:
+    type: application
+    platform: iOS
+    sources:
+      - TVRemote
+      - path: Config/Rooms.plist   # optional, git-ignored room/IP defaults
+        optional: true
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: TVRemote/Info.plist
+      properties:
+        CFBundleDisplayName: TV Remote
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSLocalNetworkUsageDescription: TV Remote connects to your Samsung TVs and DirecTV boxes on your home network.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        ClientCertPassword: $(CLIENT_CERT_PASSWORD)
