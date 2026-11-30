@@ -51,7 +51,7 @@ struct RemoteView: View {
     @State private var target: ControlTarget = .directv
     @State private var textMode: TextMode = .app
     @State private var text = ""
-    @State private var isOpeningSearch = false   // New Search rather than Send
+    @FocusState private var textFocused: Bool
     @State private var note: String?
     @State private var showPairing = false
 
@@ -270,10 +270,15 @@ struct RemoteView: View {
             HStack {
                 TextField("Type or dictate", text: $text)
                     .textFieldStyle(.plain)
-                    .padding(.horizontal, 10)
+                    .focused($textFocused)
+                    .padding(.leading, 10)
+                    .padding(.trailing, text.isEmpty ? 10 : 36)
                     .padding(.vertical, 8)
                     .background(Color("FieldBackground"), in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor.opacity(0.25)))
+                    .overlay(alignment: .trailing) {
+                        if !text.isEmpty { clearButton }
+                    }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.send)
@@ -286,19 +291,8 @@ struct RemoteView: View {
                     .disabled(box.isTyping || text.isEmpty)
             }
 
-            if target == .directv, textMode == .search {
-                HStack(spacing: 8) {
-                    labeledButton("New Search", "arrow.counterclockwise") {
-                        startNewSearch()
-                    }
-                    labeledButton("Delete", "delete.left") { box.sendKey(KeyCode.rewind) }
-                    labeledButton("Space", "space") { box.sendKey(KeyCode.fastForward) }
-                }
-                .disabled(box.isTyping)
-            }
-
             if box.isTyping {
-                ProgressView(isOpeningSearch ? "Opening a new search…" : "Searching on the TV…").font(.footnote)
+                ProgressView("Searching on the TV…").font(.footnote)
             }
             if let note {
                 Text(note).font(.footnote).foregroundStyle(.orange)
@@ -306,6 +300,24 @@ struct RemoteView: View {
         }
         .padding()
         .background(Color("CardBackground"), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// Small icon with a 36×44 pt touch area. Opens the keyboard, ready for new text.
+    private var clearButton: some View {
+        Button {
+            text = ""
+            note = nil
+            textFocused = true
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityLabel("Clear text")
     }
 
     /// Icon over a visible title. Equal width in a row; the title never wraps.
@@ -408,7 +420,6 @@ struct RemoteView: View {
         if target == .tv {
             if !tv.imeActive { note = "No Samsung keyboard open. Select a text box on the TV first." }
             tv.sendText(value)
-            text = ""
             return
         }
         switch textMode {
@@ -420,7 +431,6 @@ struct RemoteView: View {
                 note = "DirecTV box isn't connected."
                 return
             }
-            isOpeningSearch = false
             var keyboard = DirecTVKeyboard()   // Send always starts a new, empty search
             let plan = keyboard.plan(value)
             if !plan.keys.isEmpty {
@@ -431,17 +441,6 @@ struct RemoteView: View {
                 note = "Skipped \"\(String(plan.skipped))\". DirecTV search has only letters, numbers and spaces."
             }
         }
-        text = ""
-    }
-
-    private func startNewSearch() {
-        guard box.isConnected else {
-            note = "DirecTV box isn't connected."
-            return
-        }
-        note = nil
-        isOpeningSearch = true
-        box.sendSteps(DirecTVKeyboard.openSearch)
     }
 
     private func haptic() {

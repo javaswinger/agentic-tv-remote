@@ -409,6 +409,28 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Notes updated, committed and pushed.
 
+> why do we even need a "New Search" button now?
+
+> or "Delete" and "Space" either so remove the row
+
+→ Row removed.
+
+> btw: I do not want the text field to clear so can't I just use the iPhone keyboard to fix the text?
+
+> yes add a small "x" icon at the end of the text field to clear it
+
+→ Text stays after Send, with a × to clear it.
+
+> now I cannot laucnch the app - before I had to tap the app, turn off Wi-Fi and then try again and then turn on Wi-Fi to use the app - that does not work now
+
+> that worked - thse steps are crazy but I think I just have to do them each time
+
+→ iOS was refusing the app until verified. Clearer steps in the README.
+
+> check it in
+
+→ Committed and pushed.
+
 ---
 
 ## What worked about these prompts

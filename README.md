@@ -54,13 +54,15 @@ Rooms and IPs can also be entered or changed in the app's Settings.
 
 With a free Apple account, iOS may ask you to trust or verify the developer again after a reinstall, and the app must be re-signed every 7 days. Xcode doesn't need to be open. The phone must be online.
 
-1. Open **Settings → General → VPN & Device Management** and tap your Apple ID under **Developer App**.
-2. Tap **Verify** (or **Trust**), then reopen TV Remote.
-3. **If Verify keeps failing, turn off Wi-Fi and tap Verify over cellular data.** Then turn Wi-Fi back on; the remote needs it.
-4. If that fails too: turn off any VPN, ad blocker or iCloud Private Relay, check the date and time are automatic, and restart the phone.
-5. Last resort: delete the app and install it again. Rooms and Samsung approvals on the phone are lost; the DirecTV pairing should survive because it follows the certificate.
+1. Turn Wi-Fi off in **Settings** (Control Center may only disconnect it for a while). Turn Cellular Data on and any VPN off, and check that a web page loads.
+2. Open **Settings → General → VPN & Device Management**, tap your Apple ID under **Developer App**, then tap **Verify** (or **Trust**). Go there directly rather than tapping the app.
+3. Open TV Remote while still on cellular, then **turn Wi-Fi back on**; the remote needs it.
+4. If that fails, restart the phone and repeat. Check that the date and time are automatic and iCloud Private Relay is off.
+5. Last resort: delete the app and install it again. Rooms changed in the app and Samsung approvals on the phone are lost; the DirecTV pairing should survive because it follows the certificate.
 
-Seen once: Verify failed three times on home Wi-Fi, then worked right away on cellular. A Mac on the same network could reach Apple's server (`ppq.apple.com`), and the app's signature and profile were valid, so the problem was somewhere in the phone's Wi-Fi connection. The exact cause is unknown.
+A paid Apple Developer account with TestFlight avoids these steps.
+
+Seen more than once. The first time, Verify failed three times on home Wi-Fi, then worked right away on cellular. Later, tapping the app and toggling Wi-Fi stopped helping, but the steps above worked. A Mac on the same network could reach Apple's server (`ppq.apple.com`), and the app's signature and profile were valid, so the problem was somewhere in the phone's Wi-Fi connection. The exact cause is unknown.
 
 ## Simulators and screenshots
 
@@ -105,7 +107,7 @@ Wi-Fi switching, the Local Network permission and dictation. Connect the iPhone 
 ## DirecTV search typing
 
 - Choose **DirecTV search**, type, and tap Send. The app leaves what you're watching, opens a new search and types it; it replaces any earlier search.
-- **New Search** opens an empty search without typing.
+- The text stays in the field after Send. Fix it and Send again, or tap **×** to clear it.
 - Other DirecTV buttons in the app stop the typing. Don't use the real remote while it types: the app can't see the screen.
 - The search must open on the letters page. The app leaves it there after each search; if the real remote or an interrupted search left it on numbers, select `abc` once.
 - If letters get skipped, slow down the typing speed in Settings.

@@ -12,8 +12,9 @@
 - While the app is open and the box is connected, it quietly checks every 10 s whether the TV has come on (not for 3 minutes after Off, and only for a TV that already approved the phone)
 - The app says when the iPhone isn't on Wi-Fi and reconnects when it returns; returning to the app no longer drops working connections
 - Connection errors are in plain language, and an unpaired box says so
-- DirecTV search: numbers work, and Send now opens a new, empty search from anywhere before typing. New Search opens one without typing. Spaces use the on-screen key; pressing another DirecTV button in the app stops the typing
-- DirecTV search buttons are equal size and single-line; "New search screen" is now "New Search"
+- DirecTV search: numbers work, and Send now opens a new, empty search from anywhere before typing. Spaces use the on-screen key; pressing another DirecTV button in the app stops the typing
+- Removed the DirecTV search buttons (New Search, Delete, Space); Send does it all
+- Text stays in the field after Send, with a small × to clear it
 - Button labels stay on one line; Back, Home, Play/Pause and the channel buttons have visible labels, and Guide has a clearer icon
 - After an approval request times out, the app says to tap Connect and then choose Allow
 - README: running on simulators and taking screenshots (Xcode 27)

@@ -95,4 +95,7 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - The turning point was the user's: having to tap New Search isn't intuitive, and Home, Left, Up, OK always opens an empty search. Send now does that first, which removed the need for the blind presses. The user reported that all the tests worked. The cost is time: about 22 seconds for "apollo 13 movie".
 - The user also asked where the code came from. Answer: known protocols and open-source references, except the DIRECTV keyboard, which came from the user's own observations.
 
+- "Why do we even need a New Search button now?" The user's question removed the whole button row. Text now stays after Send (the user's idea) with a small × to clear it.
+- After many reinstalls the phone refused to open the app, and the earlier Wi-Fi trick no longer worked. Going straight to Verify on cellular did. The user called the steps crazy. Why it happens is still unknown; from now on, changes are grouped into fewer installs.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
