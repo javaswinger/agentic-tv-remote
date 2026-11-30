@@ -78,4 +78,8 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - Reversed the standard segmented device control: after using it, the user found it too small, with status lines separating it from the buttons it controls. A larger custom control with status inside each segment came back, pinned while scrolling. The user then asked for more padding, with extra below the text.
 - Claude's first version had Pair and Connect at different sizes, and the teal round had truncated the text field's placeholder. Both were caught in simulator screenshots and fixed.
 
+- "Constantly trying to connect": the trigger was almost certainly the phone's Wi-Fi being off for app verification, but it exposed real bugs: no short time limits, reconnecting on every return to the app, and On retries canceling attempts in progress. Fixed, and the app now detects missing Wi-Fi.
+- Then "Could not connect to the server": the TV was most likely still starting and refused connections, and tapping Connect canceled the retries. Now it waits longer, and the jargon is gone. (An earlier round had deliberately shown raw system errors; they meant nothing to the user.)
+- The TV connected afterward. Retry counts were measured in the simulator against addresses that never answered or refused.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

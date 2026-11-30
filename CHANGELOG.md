@@ -8,7 +8,9 @@
 - A full-width menu picks the room and holds Settings; removing a room keeps a valid room selected
 - A large control pinned below the room menu picks the active device (Samsung or DirecTV) and shows each one's connection state; Connect and Pair appear only when needed. Arrows and text follow the device
 - On reconnects to the DirecTV box before waking it, then keeps trying to reach the TV; Off drops the TV connection
-- Connection errors now show the address and the real error, and an unpaired box says so
+- Connection attempts have time limits (TV 6 s, box 8 s); after On the app waits about 90 s for the TV to start
+- The app says when the iPhone isn't on Wi-Fi and reconnects when it returns; returning to the app no longer drops working connections
+- Connection errors are in plain language, and an unpaired box says so
 - DirecTV search buttons are equal size and single-line; "New search screen" is now "New Search"
 - Button labels stay on one line; Back, Home, Play/Pause and the channel buttons have visible labels, and Guide has a clearer icon
 - README: what to do when iOS says the app isn't verified

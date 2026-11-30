@@ -303,6 +303,24 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Committed and pushed.
 
+> one thing I have notice that is happening now is I am in the living room with the TV off and the app is constantly trying to cocnnect but fails to connect - seems like a bug
+
+> my WI-FI was off on my phone to verify the app
+
+→ Time limits, Wi-Fi detection, and no needless reconnects.
+
+> DirecTV worked and I was able to turn on the TV but Samsung TV did not work as the error is: Could not connect to the server - I don't even know what "server" means
+
+> now it connected - but I had to finish logging into DirecTY is appears
+
+→ The app waits longer for the TV to start, and errors are in plain language.
+
+> if the app can connect to DirecTV then it has to be able to connect to the Samsung TV
+
+> check in everything now and add 1,
+
+→ Committed and pushed, then started on checking for the TV automatically while the box is connected.
+
 ---
 
 ## What worked about these prompts

@@ -63,7 +63,7 @@ final class AndroidTVRemote: ObservableObject {
         status = "Connecting…"
         let conn = FramedTLSConnection(host: host, port: 6466, identity: ClientIdentity.identity)
         conn.onMessage = { [weak self] in self?.handle($0) }
-        conn.onClosed = { [weak self, weak conn] error in
+        conn.onClosed = { [weak self, weak conn] _ in
             guard let self, let conn else { return }
             if self.isConnected {
                 self.status = "Disconnected"
@@ -73,13 +73,27 @@ final class AndroidTVRemote: ObservableObject {
                 self.status = "Not paired yet. Tap Pair"
             } else {
                 self.needsPairing = false
-                self.status = "Can't reach \(self.host): \(error ?? "connection closed")"
+                self.status = "Can't reach the DirecTV box. Check that it's plugged in, then tap Connect"
             }
             self.isConnected = false
+            self.connection = nil
             self.retryPowerOn()
         }
         connection = conn
         conn.start()
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self, weak conn] in
+            guard let self, let conn, conn === self.connection, !self.isConnected else { return }
+            conn.close()
+            self.connection = nil
+            self.status = "The DirecTV box didn't respond. Tap On, or Connect to retry"
+            self.retryPowerOn()
+        }
+    }
+
+    /// For app launch and return: leaves a working or in-progress connection alone.
+    func connectIfNeeded() {
+        if connection == nil { connect() }
     }
 
     func disconnect() {

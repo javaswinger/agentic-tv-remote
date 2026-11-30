@@ -2,7 +2,7 @@ import Foundation
 
 /// Samsung Tizen TV remote over the local WebSocket API (wss://TV:8002).
 /// The first connection shows an "Allow?" prompt on the TV; the token it returns is saved.
-final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
+final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     @Published var status = "Not connected"
     @Published var isConnected = false
     /// True while a Samsung app has its on-screen keyboard open.
@@ -13,6 +13,12 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
     private var session: URLSession?
     private var socket: URLSessionWebSocketTask?
     private var reconnectID = 0
+    /// Tries left while waiting for the TV to start after On (0 = not waiting).
+    private var attemptsLeft = 0
+    /// The TV accepted the socket (it may still be showing its Allow prompt).
+    private var socketOpened = false
+    /// A TV that's off never answers, so give up long before the system's 60 s default.
+    private static let openTimeout: TimeInterval = 6
     private var tokenKey: String { "samsungToken.\(host)" }
 
     init(host: String) {
@@ -21,6 +27,21 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
     }
 
     func connect() {
+        if attemptsLeft > 0 {
+            // Still starting up: try now, but keep the automatic retries going.
+            if !socketOpened { openSocket() }
+        } else {
+            reconnectID += 1
+            openSocket()
+        }
+    }
+
+    /// For app launch and return: leaves a working or in-progress connection alone.
+    func connectIfNeeded() {
+        if socket == nil { connect() }
+    }
+
+    private func openSocket() {
         guard !host.isEmpty else {
             status = "Add the TV's IP in Settings"
             return
@@ -43,19 +64,28 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
         let ws = s.webSocketTask(with: url)
         session = s
         socket = ws
-        status = "Connecting… (allow it on the TV if asked)"
+        status = attemptsLeft > 0 ? "Waiting for the TV to start…" : "Connecting…"
         ws.resume()
         receive(on: ws)
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.openTimeout) { [weak self, weak ws] in
+            guard let self, let ws, ws === self.socket, !self.socketOpened else { return }
+            self.closeSocket()
+            self.showUnavailable("TV is off or not on the network. Tap On, or Connect to retry")
+        }
     }
 
     func disconnect() {
         reconnectID += 1
+        attemptsLeft = 0
         closeSocket()
+        status = "Not connected"
     }
 
     /// Turns the TV off. Its network goes down too, so drop the connection afterwards.
     func powerOff() {
         reconnectID += 1
+        attemptsLeft = 0
         guard isConnected else { return }
         sendKey("KEY_POWER")
         let id = reconnectID
@@ -66,17 +96,40 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
         }
     }
 
-    /// Keeps trying to connect while the TV starts up.
-    func connectWhenOn(attempts: Int = 8) {
+    /// Keeps trying to connect while the TV starts up (about 90 seconds).
+    func connectWhenOn(attempts: Int = 13) {
         reconnectID += 1
         tryConnect(attempts: attempts, id: reconnectID)
     }
 
     private func tryConnect(attempts: Int, id: Int) {
-        guard reconnectID == id, !isConnected, attempts > 0 else { return }
-        connect()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+        guard reconnectID == id else { return }
+        guard !isConnected, attempts > 0 else {
+            attemptsLeft = 0
+            return
+        }
+        attemptsLeft = attempts - 1
+        // Don't interrupt an attempt the TV already answered (Allow prompt showing).
+        if !socketOpened { openSocket() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.openTimeout + 1) { [weak self] in
             self?.tryConnect(attempts: attempts - 1, id: id)
+        }
+    }
+
+    private func showUnavailable(_ message: String) {
+        status = attemptsLeft > 0 ? "Waiting for the TV to start…" : message
+    }
+
+    /// Plain-language reason a connection failed.
+    private func reason(_ error: Error, wasConnected: Bool) -> String {
+        if wasConnected { return "The TV disconnected. It may be off" }
+        switch (error as? URLError)?.code {
+        case .cannotConnectToHost?:
+            return "The TV isn't ready yet. Wait a few seconds, then tap Connect"
+        case .notConnectedToInternet?:
+            return "The iPhone can't reach the TV. Check Wi-Fi, and Local Network for TV Remote in iPhone Settings"
+        default:
+            return "Can't reach the TV. Tap Connect to retry (code \((error as NSError).code))"
         }
     }
 
@@ -87,6 +140,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
         session = nil
         isConnected = false
         imeActive = false
+        socketOpened = false
     }
 
     func sendKey(_ key: String) {
@@ -122,10 +176,10 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
                 case .success:
                     self.receive(on: ws)
                 case .failure(let error):
-                    self.isConnected = false
-                    self.imeActive = false
+                    let wasConnected = self.isConnected
+                    self.closeSocket()
                     if !self.status.hasPrefix("TV said no"), !self.status.hasPrefix("Allow it") {
-                        self.status = "Can't reach \(self.host): \(error.localizedDescription)"
+                        self.showUnavailable(self.reason(error, wasConnected: wasConnected))
                     }
                 }
             }
@@ -141,6 +195,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
                 UserDefaults.standard.set(token, forKey: tokenKey)
             }
             isConnected = true
+            attemptsLeft = 0
             status = "Connected"
         case "ms.channel.unauthorized":
             status = "TV said no. Allow \"iPhone Remote\" in the TV's Device Connection Manager"
@@ -153,6 +208,13 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionDelegate {
         default:
             break
         }
+    }
+
+    func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask,
+                    didOpenWithProtocol protocol: String?) {
+        guard webSocketTask === socket, !isConnected else { return }
+        socketOpened = true
+        status = "Connecting… (allow it on the TV if asked)"
     }
 
     // The TV uses a self-signed certificate.

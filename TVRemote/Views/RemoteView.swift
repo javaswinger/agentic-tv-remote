@@ -46,6 +46,7 @@ struct RemoteView: View {
 
     @StateObject private var tv: SamsungTV
     @StateObject private var box: AndroidTVRemote
+    @StateObject private var wifi = WiFiMonitor()
 
     @State private var target: ControlTarget = .directv
     @State private var textMode: TextMode = .app
@@ -94,6 +95,13 @@ struct RemoteView: View {
         .onDisappear {
             tv.disconnect()
             box.disconnect()
+        }
+        .onChange(of: wifi.isOnWiFi) { _, on in
+            guard on else { return }
+            // Give the phone a moment to get its address back.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                if scenePhase == .active { connectAll() }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -164,11 +172,12 @@ struct RemoteView: View {
     /// What to do next. Only shown when the selected device isn't ready.
     private var actionRow: some View {
         HStack(spacing: 12) {
-            Text(target == .tv ? tv.status : box.status)
+            Text(wifi.isOnWiFi ? (target == .tv ? tv.status : box.status)
+                               : "Your iPhone isn't on Wi-Fi. Turn it on to reach the TV and box")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if target == .directv, box.needsPairing {
+            if target == .directv, box.needsPairing, wifi.isOnWiFi {
                 actionButton("Pair") { showPairing = true }
             }
             actionButton("Connect") { target == .tv ? tv.connect() : box.connect() }
@@ -198,11 +207,13 @@ struct RemoteView: View {
     /// One or two words that fit inside a segment.
     private func shortState(_ status: String, connected: Bool, needsPairing: Bool) -> String {
         if connected { return "Connected" }
+        if !wifi.isOnWiFi { return "No Wi-Fi" }
         if status.hasPrefix("Connecting") { return "Connecting…" }
+        if status.hasPrefix("Waiting for the TV") { return "Starting…" }
         if needsPairing { return "Not paired" }
         if status.hasPrefix("Allow it") || status.hasPrefix("TV said no") { return "Needs approval" }
         if status.hasPrefix("Add ") { return "No IP address" }
-        if status == "Off" { return "Off" }
+        if status == "Off" || status.hasPrefix("TV is off") { return "Off" }
         return "Not connected"
     }
 
@@ -363,8 +374,8 @@ struct RemoteView: View {
     // MARK: - Actions
 
     private func connectAll() {
-        tv.connect()
-        box.connect()
+        tv.connectIfNeeded()
+        box.connectIfNeeded()
     }
 
     private func nav(_ key: NavKey) {
