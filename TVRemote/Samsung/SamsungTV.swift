@@ -15,6 +15,14 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     private var reconnectID = 0
     /// Tries left while waiting for the TV to start after On (0 = not waiting).
     private var attemptsLeft = 0
+    /// No automatic checks until then (a TV that was just turned off may still answer).
+    private var quietUntil = Date.distantPast
+    private static let probeSession: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 4
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: c)
+    }()
     /// The TV accepted the socket (it may still be showing its Allow prompt).
     private var socketOpened = false
     /// A TV that's off never answers, so give up long before the system's 60 s default.
@@ -88,6 +96,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         attemptsLeft = 0
         guard isConnected else { return }
         sendKey("KEY_POWER")
+        quietUntil = Date().addingTimeInterval(180)
         let id = reconnectID
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self, self.reconnectID == id else { return }
@@ -98,8 +107,27 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
 
     /// Keeps trying to connect while the TV starts up (about 90 seconds).
     func connectWhenOn(attempts: Int = 13) {
+        quietUntil = .distantPast
         reconnectID += 1
         tryConnect(attempts: attempts, id: reconnectID)
+    }
+
+    /// Connects if the TV has come on by itself. Leaves the status alone until the TV answers.
+    @MainActor func quietCheck() async {
+        guard canQuietCheck, let url = URL(string: "http://\(host):8001/api/v2/"),
+              let (data, _) = try? await Self.probeSession.data(from: url) else { return }
+        // The TV answered. Skip it if it says it's in standby; not every model says.
+        let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        let power = (info?["device"] as? [String: Any])?["PowerState"] as? String
+        guard power == nil || power?.lowercased() == "on", canQuietCheck, !Task.isCancelled else { return }
+        connect()
+    }
+
+    /// Only for a TV that already approved this phone, so it never pops up an Allow prompt.
+    private var canQuietCheck: Bool {
+        !host.isEmpty && !isConnected && socket == nil && attemptsLeft == 0 && Date() >= quietUntil
+            && !status.hasPrefix("TV said no") && !status.hasPrefix("Tap Connect, then")
+            && UserDefaults.standard.string(forKey: tokenKey) != nil
     }
 
     private func tryConnect(attempts: Int, id: Int) {
@@ -178,7 +206,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
                 case .failure(let error):
                     let wasConnected = self.isConnected
                     self.closeSocket()
-                    if !self.status.hasPrefix("TV said no"), !self.status.hasPrefix("Allow it") {
+                    if !self.status.hasPrefix("TV said no"), !self.status.hasPrefix("Tap Connect, then") {
                         self.showUnavailable(self.reason(error, wasConnected: wasConnected))
                     }
                 }
@@ -200,7 +228,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         case "ms.channel.unauthorized":
             status = "TV said no. Allow \"iPhone Remote\" in the TV's Device Connection Manager"
         case "ms.channel.timeOut":
-            status = "Allow it on the TV, then tap Connect"
+            status = "Tap Connect, then choose Allow on the TV"
         case "ms.remote.imeStart":
             imeActive = true
         case "ms.remote.imeEnd":

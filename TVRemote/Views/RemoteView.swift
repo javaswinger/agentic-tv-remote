@@ -96,6 +96,14 @@ struct RemoteView: View {
             tv.disconnect()
             box.disconnect()
         }
+        .task(id: shouldWatchForTV) {
+            guard shouldWatchForTV else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(10))
+                if Task.isCancelled { return }
+                await tv.quietCheck()
+            }
+        }
         .onChange(of: wifi.isOnWiFi) { _, on in
             guard on else { return }
             // Give the phone a moment to get its address back.
@@ -199,6 +207,11 @@ struct RemoteView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
+    /// A connected box proves the network works, so watch for the TV coming on.
+    private var shouldWatchForTV: Bool {
+        scenePhase == .active && wifi.isOnWiFi && box.isConnected && !tv.isConnected
+    }
+
     private var targetConnected: Bool { target == .tv ? tv.isConnected : box.isConnected }
 
     private var tvState: String { shortState(tv.status, connected: tv.isConnected, needsPairing: false) }
@@ -211,7 +224,7 @@ struct RemoteView: View {
         if status.hasPrefix("Connecting") { return "Connecting…" }
         if status.hasPrefix("Waiting for the TV") { return "Starting…" }
         if needsPairing { return "Not paired" }
-        if status.hasPrefix("Allow it") || status.hasPrefix("TV said no") { return "Needs approval" }
+        if status.hasPrefix("Tap Connect, then") || status.hasPrefix("TV said no") { return "Needs approval" }
         if status.hasPrefix("Add ") { return "No IP address" }
         if status == "Off" || status.hasPrefix("TV is off") { return "Off" }
         return "Not connected"
