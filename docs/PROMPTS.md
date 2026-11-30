@@ -351,6 +351,64 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Clearer approval message, approval steps in the README; committed and pushed.
 
+> install it
+
+> the USB was not fully inserted - now install it
+
+→ Installed after pairing the Mac and iPhone again.
+
+> last big part - I want to try to undrestand the code itself so I looked at TVRemote/AndriodTV and SamsungTV and DirectTVKeyboard and the code is semi-complicated so I am curious how Claude generated this code - did it find existing document or code examples and what part of the code is interesting to learn?
+
+→ Explained the sources, and what to read first.
+
+> was there something needed to enter numbers for searches I needed a screenshot?
+
+→ Asked for a photo of the `123` page and how the arrows behave.
+
+> 1. when on initial search, pressing left arrow then highlights "123"
+> 2. when on initial searchm pressing right goes to "b"
+> 3. when on "a" and pressing left arrow then highlights "123"
+> 4. when on "n" and pressing left arrow then does to main DirecTV left side menu
+> 5. when on "123" and pressing OK, theh "abc" is highlighted
+> 6. when pressing any number it stays on the number keyboar
+> 7. when on "123" the only way to go back is to press "abc"
+> 8. "Delete" and "Space" on the "123" keyboard work as suspected and using right arrow on either os these goes nowhere, which is the same behavior as on the "abc" keyboard
+> 9. when on "6" and pressing left arrow then main DirecTV side menu is displayed just like in 4 above
+
+> *[path to a photo of the numbers page]*
+
+→ First version with numbers.
+
+> 1. "New Search" button does not clear the existing text so I don't know what it is supposed to do
+> 2. when using side menu for search it does not clear the keyboard so "apollo 13" was a mess as it assumes at the "abc" keyboard
+>
+> those have to be fixed before I continue
+
+→ New Search tried to find its place with blind presses.
+
+> first 3 worked but then "apollo 13 movie" failed as it typed "apollo 13pwjf"
+
+→ Every letter was one key too far right; the app now goes to a known key first.
+
+> 1. found a new issue, I have to be on the search screen in order to use "New Search" or crazy things happen - I went Home and then pressed "New Search" and that did not send me to search page as I expected
+> 2. for "apollo 13 movie" I got "pollo13movie" as not spaces were inserted
+> 3. then "60 minutes" resulted in "nr51 039"
+> 4. "apollo 13" resulted in "13"
+
+→ Claude stopped patching and asked for facts.
+
+> btw: forcing me to use "New Search" eeverytime is not intuitive so maybe those errors are pilot errors
+
+→ Not pilot errors. Proposed that Send do everything.
+
+> I think to make "New Search" really work, press Home, press left arrow, press up arrow, press OK that will open a new search that is empty
+
+→ Rebuilt around that route.
+
+> they all worked so we have success - check it in
+
+→ Notes updated, committed and pushed.
+
 ---
 
 ## What worked about these prompts

@@ -7,7 +7,7 @@ type on the iPhone keyboard or dictate, and the text lands on the TV.
 |---|---|
 | Arrows / OK / Back / Home | Sent to the device highlighted in the segmented control at the top |
 | Text in YouTube, Netflix, etc. on the DirecTV box | Android TV remote protocol (the one the Google TV app uses) |
-| DirecTV's own search | Auto-types on DirecTV's 2×13 on-screen keyboard. ⏪ deletes, ⏩ adds a space |
+| DirecTV's own search | Opens a new search and auto-types letters, numbers and spaces on DirecTV's on-screen keyboard |
 | Text in Samsung's built-in apps | Samsung WebSocket API (only works if that app uses Samsung's system keyboard) |
 | Volume / Mute | Samsung TV (falls back to the DirecTV box) |
 | On / Off | On wakes the DirecTV box (HDMI-CEC turns the TV on); Off turns off the TV, then sleeps the box |
@@ -104,10 +104,13 @@ Wi-Fi switching, the Local Network permission and dictation. Connect the iPhone 
 
 ## DirecTV search typing
 
-- Open DirecTV search (the highlight starts on the mic), choose **DirecTV search**, type, and tap Send.
-- After reopening the search screen, tap **New Search** before typing again.
+- Choose **DirecTV search**, type, and tap Send. The app leaves what you're watching, opens a new search and types it; it replaces any earlier search.
+- **New Search** opens an empty search without typing.
+- Other DirecTV buttons in the app stop the typing. Don't use the real remote while it types: the app can't see the screen.
+- The search must open on the letters page. The app leaves it there after each search; if the real remote or an interrupted search left it on numbers, select `abc` once.
 - If letters get skipped, slow down the typing speed in Settings.
-- Letters and spaces only for now.
+- Letters, numbers and spaces only. DirecTV's keyboard has no symbols.
+- Expect about 8 seconds for a short number and 22 for "apollo 13 movie" at the default speed.
 
 ## How it talks to each device
 
@@ -209,10 +212,18 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 [123] a b c d e f g h i j k l m [⌫]   ⌫ = Rewind (89)
       n o p q r s t u v w x y z [␣]   ␣ = Fast-forward (90)
 ```
-- When the screen opens, the highlight is on the mic. One **Down** lands on `a`.
+- Opening a search: **Home, Left, Up, OK**, with pauses (2.0, 1.0, 0.6 and 2.5 s) for each screen. The search opens empty, with the highlight on the mic; one **Down** lands on `a`. DirecTV remembers which page was showing.
 - For each letter, the app works out the Up/Down and Left/Right moves from its current position, then presses OK.
+- `[123]` switches to the numbers page and becomes `[abc]`, still highlighted:
+
+```
+[abc] 1 2 3 4 5 [⌫]
+      6 7 8 9 0 [␣]
+```
+- After `[abc]`, the highlight wasn't where the app expected, so it presses **Right** until it stops at ⌫ and counts back from there.
+- **Left** from `n` or `6` opens DirecTV's side menu, so `[123]` and `[abc]` are reached only along the top row.
+- Spaces use the on-screen ␣ key. Fast-forward stopped adding them in one test, possibly because it went to a program playing in the background.
 - Presses are spaced by a configurable delay (default 0.12 s). "yellowstone" takes about 74 presses.
-- The app keeps track of where the highlight is, so **New Search** resets it to the mic.
 
 ## Project layout
 
@@ -232,7 +243,8 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 - [x] DIRECTV search: typing works at the default press delay
 - [x] Power: Off and On work in both rooms (reported by the user)
 - [ ] Play/Pause: which apps on the box respond to it? (It doesn't control apps running on the Samsung)
-- [ ] Digits in DIRECTV search (`123` page layout still to map)
+- [x] Digits in DIRECTV search, with Send opening the search itself (reported by the user)
+- [ ] DIRECTV search: shorten the typing time; detect a search left on the numbers page
 
 ## Credits
 

@@ -51,7 +51,7 @@ struct RemoteView: View {
     @State private var target: ControlTarget = .directv
     @State private var textMode: TextMode = .app
     @State private var text = ""
-    @State private var keyboard = DirecTVKeyboard()
+    @State private var isOpeningSearch = false   // New Search rather than Send
     @State private var note: String?
     @State private var showPairing = false
 
@@ -288,14 +288,17 @@ struct RemoteView: View {
 
             if target == .directv, textMode == .search {
                 HStack(spacing: 8) {
-                    labeledButton("New Search", "arrow.counterclockwise") { keyboard.reset() }
+                    labeledButton("New Search", "arrow.counterclockwise") {
+                        startNewSearch()
+                    }
                     labeledButton("Delete", "delete.left") { box.sendKey(KeyCode.rewind) }
                     labeledButton("Space", "space") { box.sendKey(KeyCode.fastForward) }
                 }
+                .disabled(box.isTyping)
             }
 
             if box.isTyping {
-                ProgressView("Typing on the TV…").font(.footnote)
+                ProgressView(isOpeningSearch ? "Opening a new search…" : "Searching on the TV…").font(.footnote)
             }
             if let note {
                 Text(note).font(.footnote).foregroundStyle(.orange)
@@ -334,7 +337,7 @@ struct RemoteView: View {
         case .app:
             return "YouTube, Netflix and other apps on the DirecTV box. Select the app's search box first."
         case .search:
-            return "Open DirecTV search first. The app types it on the on-screen keyboard for you."
+            return "Send leaves what you're watching, opens a new DirecTV search and types it for you."
         }
     }
 
@@ -400,7 +403,7 @@ struct RemoteView: View {
 
     private func sendText() {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return }
+        guard !value.isEmpty, !(target == .directv && box.isTyping) else { return }
         note = nil
         if target == .tv {
             if !tv.imeActive { note = "No Samsung keyboard open. Select a text box on the TV first." }
@@ -413,14 +416,32 @@ struct RemoteView: View {
             if !box.isConnected { note = "DirecTV box isn't connected." }
             box.sendText(value)
         case .search:
-            if !box.isConnected { note = "DirecTV box isn't connected." }
+            guard box.isConnected else {
+                note = "DirecTV box isn't connected."
+                return
+            }
+            isOpeningSearch = false
+            var keyboard = DirecTVKeyboard()   // Send always starts a new, empty search
             let plan = keyboard.plan(value)
-            box.sendKeys(plan.keys, interval: typingInterval)
+            if !plan.keys.isEmpty {
+                box.sendSteps(DirecTVKeyboard.openSearch
+                    + plan.keys.map { KeyStep(code: $0, pause: typingInterval) })
+            }
             if !plan.skipped.isEmpty {
-                note = "Skipped \"\(String(plan.skipped))\". Only letters and spaces for now."
+                note = "Skipped \"\(String(plan.skipped))\". DirecTV search has only letters, numbers and spaces."
             }
         }
         text = ""
+    }
+
+    private func startNewSearch() {
+        guard box.isConnected else {
+            note = "DirecTV box isn't connected."
+            return
+        }
+        note = nil
+        isOpeningSearch = true
+        box.sendSteps(DirecTVKeyboard.openSearch)
     }
 
     private func haptic() {

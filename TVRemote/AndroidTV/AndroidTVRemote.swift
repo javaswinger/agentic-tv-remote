@@ -24,6 +24,12 @@ enum KeyCode {
     static let wakeUp = 224
 }
 
+/// A key press and the wait after it.
+struct KeyStep {
+    let code: Int
+    let pause: TimeInterval
+}
+
 /// Remote control for the DirecTV Gemini Air (Android TV remote protocol, port 6466).
 final class AndroidTVRemote: ObservableObject {
     @Published var status = "Not connected"
@@ -44,6 +50,7 @@ final class AndroidTVRemote: ObservableObject {
     /// Connection attempts left for a pending power-on (0 = none pending).
     private var powerOnAttempts = 0
     private var powerOnID = 0
+    private var typingID = 0
 
     /// PING | KEY | IME | POWER | VOLUME | APP_LINK
     private static let features = 1 | 2 | 4 | 32 | 64 | 512
@@ -98,6 +105,7 @@ final class AndroidTVRemote: ObservableObject {
 
     func disconnect() {
         cancelPowerOn()
+        stopTyping()
         connection?.close()
         connection = nil
         isConnected = false
@@ -158,7 +166,13 @@ final class AndroidTVRemote: ObservableObject {
         }
     }
 
+    /// A single press. Stops any typing in progress, whose presses would now land in the wrong place.
     func sendKey(_ code: Int) {
+        stopTyping()
+        press(code)
+    }
+
+    private func press(_ code: Int) {
         guard isConnected else { return }
         send { w in
             w.message(10) { k in      // remote_key_inject
@@ -169,17 +183,31 @@ final class AndroidTVRemote: ObservableObject {
     }
 
     /// Presses keys one after another (used for DirecTV's on-screen keyboard).
-    func sendKeys(_ codes: [Int], interval: TimeInterval) {
-        guard isConnected, !codes.isEmpty else { return }
+    func sendSteps(_ steps: [KeyStep]) {
+        guard isConnected, !steps.isEmpty else { return }
+        typingID += 1
         isTyping = true
-        for (i, code) in codes.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + interval * Double(i)) { [weak self] in
-                self?.sendKey(code)
+        let id = typingID
+        let session = connection
+        var time: TimeInterval = 0
+        for step in steps {
+            DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
+                guard let self, self.typingID == id else { return }
+                // Never finish on a new connection: the TV has moved on.
+                guard self.isConnected, self.connection === session else { return self.stopTyping() }
+                self.press(step.code)
             }
+            time += step.pause
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + interval * Double(codes.count)) { [weak self] in
-            self?.isTyping = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
+            guard let self, self.typingID == id else { return }
+            self.isTyping = false
         }
+    }
+
+    private func stopTyping() {
+        typingID += 1
+        if isTyping { isTyping = false }
     }
 
     /// Replaces the text in the focused text box (works in apps that use the

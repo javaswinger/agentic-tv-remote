@@ -89,4 +89,10 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 
 - Running on a simulator doubled as a new-phone test. The box connected with the shared certificate; the TV showed "Needs approval" with no prompt visible, because its request had timed out. The user got it connected after Claude's steps (which one did it isn't recorded). The app's message pointed at a prompt that was no longer there, so it was reworded. The new wording has not been seen on a phone yet.
 
-**Next:** consider muting the green/red power buttons and darkening hint text; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
+- Numbers in DIRECTV search took several rounds. The user mapped the keys and sent a photo of the numbers page. Claude's tests passed on a model of the keyboard every time, but the model shared Claude's wrong assumptions about the TV.
+- Failures: New Search only reset the app's memory; DIRECTV remembers the page, so "apollo 13" came out wrong; "movie" was one key off after `abc` (an m became Delete and erased the space); then spaces stopped working. Why some of those failed was never settled.
+- Claude's worst version made New Search send 73 blind presses, including an OK, wherever the TV was. The user hit that from Home. Claude stopped guessing and asked for facts.
+- The turning point was the user's: having to tap New Search isn't intuitive, and Home, Left, Up, OK always opens an empty search. Send now does that first, which removed the need for the blind presses. The user reported that all the tests worked. The cost is time: about 22 seconds for "apollo 13 movie".
+- The user also asked where the code came from. Answer: known protocols and open-source references, except the DIRECTV keyboard, which came from the user's own observations.
+
+**Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
