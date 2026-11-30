@@ -75,4 +75,7 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - Teal color scheme. Claude first changed only the accent; the user expected tinted backgrounds too. Tinting them exposed muddy gray system buttons, a black text field and gray Settings rows, which got matching colors. The icon's own teal was too light for small text, so darker and brighter shades are used. The user approved it on the phone.
 - Not verified: the pairing screen's new colors, contrast of the gray hint text, and Play/Pause in streaming apps.
 
+- Reversed the standard segmented device control: after using it, the user found it too small, with status lines separating it from the buttons it controls. A larger custom control with status inside each segment came back, pinned while scrolling. The user then asked for more padding, with extra below the text.
+- Claude's first version had Pair and Connect at different sizes, and the teal round had truncated the text field's placeholder. Both were caught in simulator screenshots and fixed.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

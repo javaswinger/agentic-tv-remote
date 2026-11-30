@@ -287,6 +287,22 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Teal accent, backgrounds, cards and buttons in both modes. Approved and committed.
 
+> check it in and I will test it for a couuple of days and create a list if I find anything
+
+> something is still off as the connection should be at the top like it is and I liked the previous version with the green status indicator on the psuedo segmented control so I see easily see whether I have to connect or verify before doing anything - but currently the segmented controls are so small that it is not obvious what the controls at the bottom apply to since the status message are in the way
+
+> btw: everything else in the UI I really like
+
+→ Larger device control with status inside, pinned below the room menu.
+
+> those buttons are much nicer and just need a bit more vertcal padding around text on top and bottom with more added to the bottom than the top
+
+→ 11 points above the text, 15 below.
+
+> that is so much better - commit and push that=
+
+→ Committed and pushed.
+
 ---
 
 ## What worked about these prompts

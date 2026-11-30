@@ -66,7 +66,6 @@ struct RemoteView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                deviceCard
                 powerRow
                 textCard
 
@@ -90,6 +89,7 @@ struct RemoteView: View {
             }
             .padding()
         }
+        .safeAreaInset(edge: .top, spacing: 0) { deviceBar }
         .onAppear(perform: connectAll)
         .onDisappear {
             tv.disconnect()
@@ -110,40 +110,100 @@ struct RemoteView: View {
 
     // MARK: - Sections
 
-    /// The selected device is the one the remote controls; both can stay connected.
-    private var deviceCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker("Device", selection: $target) {
-                ForEach(ControlTarget.allCases) { Text($0.rawValue).tag($0) }
+    /// Pinned above the controls: which device they apply to, and whether each one is ready.
+    private var deviceBar: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 4) {
+                deviceSegment(.tv, connected: tv.isConnected, state: tvState)
+                deviceSegment(.directv, connected: box.isConnected, state: boxState)
             }
-            .pickerStyle(.segmented)
-            .onChange(of: target) { note = nil }
+            .padding(4)
+            .background(Color("ButtonFill"), in: RoundedRectangle(cornerRadius: 18))
 
-            statusRow("Samsung TV", connected: tv.isConnected, detail: tv.status) {
-                Button("Connect") { tv.connect() }.singleLineButton().fixedSize()
-            }
-            statusRow("DirecTV box", connected: box.isConnected, detail: box.status) {
-                Button("Connect") { box.connect() }.singleLineButton().fixedSize()
-                if box.needsPairing { Button("Pair") { showPairing = true }.singleLineButton().fixedSize() }
-            }
+            if !targetConnected { actionRow }
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color("CardBackground"), in: RoundedRectangle(cornerRadius: 16))
+        .padding(.horizontal)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+        .background(Color("AppBackground"))
     }
 
-    /// Connection state in words as well as color. Actions show only when disconnected.
-    private func statusRow<Actions: View>(_ title: String, connected: Bool, detail: String,
-                                          @ViewBuilder actions: () -> Actions) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: connected ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .foregroundStyle(connected ? Color.green : Color.orange)
-                .accessibilityHidden(true)
-            Text("\(title): \(detail)").foregroundStyle(.secondary)
-            Spacer(minLength: 8)
-            if !connected { actions() }
+    private func deviceSegment(_ device: ControlTarget, connected: Bool, state: String) -> some View {
+        let active = target == device
+        return Button {
+            haptic()
+            note = nil
+            target = device
+        } label: {
+            VStack(spacing: 3) {
+                Text(device.rawValue)
+                    .font(.headline)
+                    .singleLineButton()
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(connected ? Color.green : Color.orange)
+                        .frame(width: 12, height: 12)
+                        .overlay(Circle().stroke(Color.white, lineWidth: active ? 2 : 0))
+                    Text(state).font(.footnote).singleLineButton()
+                }
+            }
+            .foregroundStyle(active ? Color.white : Color.primary)
+            .padding(.horizontal, 8)
+            .padding(.top, 11)
+            .padding(.bottom, 15)   // a little more below, for optical balance
+            .frame(maxWidth: .infinity)
+            .background(active ? Color("AccentFill") : Color.clear, in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(Rectangle())
         }
-        .font(.footnote)
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // keeps the two segments identical
+        .accessibilityLabel("\(device.rawValue), \(state)")
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    /// What to do next. Only shown when the selected device isn't ready.
+    private var actionRow: some View {
+        HStack(spacing: 12) {
+            Text(target == .tv ? tv.status : box.status)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if target == .directv, box.needsPairing {
+                actionButton("Pair") { showPairing = true }
+            }
+            actionButton("Connect") { target == .tv ? tv.connect() : box.connect() }
+        }
+        .padding(.leading, 8)
+    }
+
+    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            haptic()
+            action()
+        } label: {
+            Text(title).font(.subheadline.weight(.semibold)).singleLineButton()
+                .padding(.horizontal, 10)
+                .frame(width: 100, height: 44)   // Pair and Connect match
+        }
+        .buttonStyle(SoftButtonStyle(shape: Capsule()))
+        .fixedSize()
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private var targetConnected: Bool { target == .tv ? tv.isConnected : box.isConnected }
+
+    private var tvState: String { shortState(tv.status, connected: tv.isConnected, needsPairing: false) }
+    private var boxState: String { shortState(box.status, connected: box.isConnected, needsPairing: box.needsPairing) }
+
+    /// One or two words that fit inside a segment.
+    private func shortState(_ status: String, connected: Bool, needsPairing: Bool) -> String {
+        if connected { return "Connected" }
+        if status.hasPrefix("Connecting") { return "Connecting…" }
+        if needsPairing { return "Not paired" }
+        if status.hasPrefix("Allow it") || status.hasPrefix("TV said no") { return "Needs approval" }
+        if status.hasPrefix("Add ") { return "No IP address" }
+        if status == "Off" { return "Off" }
+        return "Not connected"
     }
 
     private var powerRow: some View {
@@ -184,7 +244,7 @@ struct RemoteView: View {
             Text(textHint).font(.footnote).foregroundStyle(.secondary)
 
             HStack {
-                TextField("Type, or tap the keyboard's mic", text: $text)
+                TextField("Type or dictate", text: $text)
                     .textFieldStyle(.plain)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
