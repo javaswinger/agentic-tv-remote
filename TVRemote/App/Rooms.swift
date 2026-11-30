@@ -60,3 +60,12 @@ final class RoomStore: ObservableObject {
         }
     }
 }
+
+/// Keeps the same room selected when rooms are added or removed; otherwise picks the nearest one.
+func roomSelection(_ selected: Int, from old: [Room], to new: [Room]) -> Int {
+    if old.indices.contains(selected),
+       let index = new.firstIndex(where: { $0.id == old[selected].id }) {
+        return index
+    }
+    return max(0, min(selected, new.count - 1))
+}

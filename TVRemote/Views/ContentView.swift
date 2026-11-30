@@ -20,30 +20,49 @@ struct ContentView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) { topBar }
+            .onAppear { selected = roomSelection(selected, from: [], to: store.rooms) }
+            .onChange(of: store.rooms) { old, new in
+                selected = roomSelection(selected, from: old, to: new)
+            }
             .sheet(isPresented: $showSettings) {
                 SettingsView(store: store)
             }
         }
     }
 
-    /// Room picker and settings. Not in the navigation bar, which squeezes the segments.
+    /// Full-width room menu, which also holds Settings.
     private var topBar: some View {
-        HStack(spacing: 12) {
+        Menu {
             Picker("Room", selection: $selected) {
                 ForEach(store.rooms.indices, id: \.self) { i in
-                    Text(store.rooms[i].name).tag(i)
+                    Text(roomName(i)).tag(i)
                 }
             }
-            .pickerStyle(.segmented)
-
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape").font(.title3).frame(width: 44, height: 44)
+            .pickerStyle(.inline)
+            Divider()
+            Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+        } label: {
+            HStack(spacing: 6) {
+                Text(roomName(selected)).fontWeight(.semibold).singleLineButton()
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold))
             }
-            .accessibilityLabel("Settings")
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Color(.tertiarySystemFill), in: Capsule())
+            .contentShape(Capsule())
         }
-        .padding(.leading)
-        .padding(.trailing, 8)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityLabel("Room, \(roomName(selected))")
+        .accessibilityHint("Choose a room or open Settings")
+        .padding(.horizontal)
         .padding(.vertical, 4)
         .background(.bar)
+    }
+
+    private func roomName(_ i: Int) -> String {
+        guard store.rooms.indices.contains(i) else { return "Room" }
+        let name = store.rooms[i].name
+        return name.isEmpty ? "Room" : name
     }
 }

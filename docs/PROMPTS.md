@@ -249,6 +249,24 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Approved and committed.
 
+> what happens if I add another room to the top segmented control?
+
+> I don't need the volume and mute buttons labelled
+
+> 5. I need a more reasonable icon that the Apple default app icon
+
+> 2 and let me apporve it before fixing the icon
+
+> btw: can we use bluetooth to determine which TV is closer to me and set that as the default selected mnenu item?
+
+> 1. I would like to always see a menu instead of a segmented control and have the menu button span the whole width 2, forget the Bluetooth suggsstion
+
+→ Full-width room menu with Settings inside, plus a fix for removing the selected room. Three icon concepts drawn.
+
+> approve the menu change. for icon - none of my iphone apps use gradients for icon backgrounds so get rid of that in C. - I like C. the best but remove the prompt as that is just noise - maybe add thin white chevrons around big round button on remote and add vertical yellow line in the middle of the big round button
+
+→ Menu committed; icon C redrawn.
+
 ---
 
 ## What worked about these prompts

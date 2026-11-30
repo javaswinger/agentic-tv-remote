@@ -68,4 +68,6 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 
 - The custom device selector and the room picker in the navigation bar didn't look like standard segmented controls, and "Living Room" nearly touched its segment's edge. Both are now system controls, with status in labeled rows. The user approved it on the phone.
 
+- Tested the room control with 3 to 5 rooms: long names crowded, then truncated. First made it adaptive, then the user asked for a menu always, full width, so Settings moved into the menu. Also fixed "No rooms" showing after removing the selected last room. A Bluetooth nearest-TV idea was raised and dropped.
+
 **Next:** add an app icon; map the digits page in DIRECTV search; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

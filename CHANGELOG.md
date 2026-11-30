@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Fixed a compile error in the hex-string parser used for pairing codes (`ClientIdentity.swift`)
-- Standard segmented controls pick the room and the active device (Samsung or DirecTV); arrows and text follow the device, and each device's connection state is shown in words with an icon
+- A full-width menu picks the room and holds Settings; removing a room keeps a valid room selected
+- A standard segmented control picks the active device (Samsung or DirecTV); arrows and text follow the device, and each device's connection state is shown in words with an icon
 - On reconnects to the DirecTV box before waking it, then keeps trying to reach the TV; Off drops the TV connection
 - Connection errors now show the address and the real error, and an unpaired box says so
 - DirecTV search buttons are equal size and single-line; "New search screen" is now "New Search"
