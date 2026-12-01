@@ -6,7 +6,8 @@ type on the iPhone keyboard or dictate, and the text lands on the TV.
 | Feature | How it works |
 |---|---|
 | Arrows / OK / Back / Home | Sent to the device highlighted in the segmented control at the top |
-| Text in YouTube, Netflix, etc. on the DirecTV box | Android TV remote protocol (the one the Google TV app uses) |
+| Open Netflix, Hulu, Prime, Apple TV or YouTube on the DirecTV box | App links over the Android TV remote protocol |
+| Text in YouTube on the DirecTV box | Android TV remote protocol (the one the Google TV app uses). Netflix and Hulu draw their own keyboards and ignore it |
 | DirecTV's own search | Opens a new search and auto-types letters, numbers and spaces on DirecTV's on-screen keyboard |
 | Text in Samsung's built-in apps | Samsung WebSocket API (only works if that app uses Samsung's system keyboard) |
 | Volume / Mute | Samsung TV (falls back to the DirecTV box) |
@@ -154,7 +155,7 @@ Text (only while a Samsung keyboard is open):
 
 Limits:
 - **Power on:** when the TV is off, its network is mostly off too. Wake-on-LAN would need Apple's multicast entitlement, so the app wakes the DirecTV box instead and lets **HDMI-CEC (Anynet+)** turn the TV on.
-- **Apps with their own keyboards** (often Netflix and YouTube) never send `imeStart`, so text can't be sent to them this way. Use those apps on the DirecTV box instead.
+- **Apps with their own keyboards** (often Netflix and YouTube) never send `imeStart`, so text can't be sent to them this way. Use YouTube on the DirecTV box instead; Netflix on the box doesn't accept text either.
 
 ### 2. DirecTV Gemini / Gemini Air: Android TV Remote protocol v2
 
@@ -184,7 +185,7 @@ The secret is `SHA-256(client modulus ‖ client exponent ‖ server modulus ‖
 |---|---|
 | `remote_configure` (1) | `remote_configure {code1: 615, device_info {...}}`. 615 is the feature mask PING+KEY+IME+POWER+VOLUME+APP_LINK |
 | `remote_set_active` (2) | `remote_set_active {active: 615}`; the remote is now live |
-| `remote_ping_request` (8), every ~5 s | `remote_ping_response {val1}` (9). Missed pings drop the connection |
+| `remote_ping_request` (8), every ~5 s | `remote_ping_response {val1}` (9). Missed pings drop the connection. If the box is silent for 15 s, the app reconnects |
 | `remote_start {started}` (40) | none; `started` says whether the box is on |
 | `remote_ime_key_inject` (20), `remote_ime_show_request` (22), `remote_ime_batch_edit` (21) | none; the app stores the IME counters they contain |
 
@@ -192,7 +193,18 @@ The secret is `SHA-256(client modulus ‖ client exponent ‖ server modulus ‖
 
 Commands the app sends:
 - **Key:** `remote_key_inject {key_code, direction: SHORT(3)}` (10)
-- **Text:** `remote_ime_batch_edit {ime_counter, field_counter, edit_info {insert:1, text_field_status {start:len, end:len, value:text}}}` (21). This replaces the text in the focused field. It works in apps that use the standard Android keyboard (YouTube, Netflix, …) but **not** in DIRECTV's own search.
+- **Text:** `remote_ime_batch_edit {ime_counter, field_counter, edit_info {insert:1, text_field_status {start:len, end:len, value:text}}}` (21). This replaces the text in the focused field. It works in YouTube but **not** in Netflix, Hulu or DIRECTV's own search, which draw their own keyboards. Netflix and Hulu also ignored letter keys (`KEYCODE_A`…).
+- **Open an app:** `remote_app_link_launch_request {app_link}` (90). The box then reports the open app's package in `remote_ime_key_inject` (20 → 1 → 12). A link the box rejects returns `remote_error` (3) and drops the connection.
+
+| App | Link | Package |
+|---|---|---|
+| Netflix | `nflx://www.netflix.com/search?q=` | `com.netflix.ninja` |
+| Hulu | `https://www.hulu.com/hub/home` | `com.hulu.livingroomplus` |
+| Prime | `https://app.primevideo.com` | `com.amazon.amazonvideo.livingroom` |
+| Apple TV | `https://tv.apple.com` | `com.apple.atve.androidtv.appletv` |
+| YouTube | `https://www.youtube.com` | `com.google.android.youtube.tv` |
+
+Netflix opens from several links but ignores the title or search words in them. Didn't work: `https://www.hulu.com`, `hulu://`, `https://www.netflix.com/search?q=`. The Search key (84) opens Google's voice prompt, which takes no text.
 
 Android key codes used:
 
@@ -233,6 +245,7 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 - `TVRemote/AndroidTV/`: Android TV remote protocol: pairing (port 6467), remote (port 6466), small protobuf encoder
 - `TVRemote/DirecTV/DirecTVKeyboard.swift`: plans key presses for DirecTV's on-screen keyboard
 - `TVRemote/Views/`: SwiftUI screens
+- `scripts/stamp_version.sh`: puts the git commit and build time in the app (`+` = uncommitted changes)
 - `project.yml`: XcodeGen project definition
 
 ## Status and open questions
@@ -244,6 +257,10 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 - [x] DirecTV box: pairing and text in YouTube on the box from this app
 - [x] DIRECTV search: typing works at the default press delay
 - [x] Power: Off and On work in both rooms (reported by the user)
+- [x] App buttons open all five apps on the box (reported by the user)
+- [ ] App buttons when the TV is showing a Samsung app, or the box is off
+- [ ] Find it: look up where a show streams (TMDB found all three test titles, including one Google's voice search missed)
+- [ ] Text in Prime and Apple TV on the box
 - [ ] Play/Pause: which apps on the box respond to it? (It doesn't control apps running on the Samsung)
 - [x] Digits in DIRECTV search, with Send opening the search itself (reported by the user)
 - [ ] DIRECTV search: shorten the typing time; detect a search left on the numbers page

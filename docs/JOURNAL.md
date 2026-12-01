@@ -98,4 +98,16 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - "Why do we even need a New Search button now?" The user's question removed the whole button row. Text now stays after Send (the user's idea) with a small × to clear it.
 - After many reinstalls the phone refused to open the app, and the earlier Wi-Fi trick no longer worked. Going straight to Verify on cellular did. The user called the steps crazy. Why it happens is still unknown; from now on, changes are grouped into fewer installs.
 
-**Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
+## 2026-12-01: From typing to "get me there"
+
+- "27 hours" in Netflix: Send did nothing. The app's hint promised Netflix, but only YouTube had ever been confirmed.
+- The user then explained the real problem: knowing where a show is, finding one when you don't know (especially foreign shows), and not having a different keyboard in every app. That changed the plan from typing to opening the right app.
+- The user ruled out mapping more on-screen keyboards, because Netflix had already changed its UI within a year.
+- Experiments were sent from the Mac with a small script, so nothing had to be installed or verified. The Mac couldn't reach the devices at first; the user's next test connection worked. The likely cause was macOS's Local Network permission. Claude had already blamed the TVs for being off, from a check that was probably blocked the same way.
+- Netflix ignored letter keys, title links (running and closed) and search links. Claude's first letter-key test was unfair: the highlight was on the tab bar, not the keyboard. A leftover voice search looked like a success for a moment.
+- Hulu ignored letter keys and text. The Search key opens Google's voice prompt, and text sent to it did nothing.
+- Google voice search opened Stranger Things in Netflix and Ballard in Prime, but missed "Toos: The Van der Valk Kidnapping". TMDB found all three test titles and the right service for the two that stream.
+- All five apps open by link, so they became buttons. "None of the buttons work" on the phone was never explained: the messages matched, and the app's code worked from a simulator. A dead connection is the best guess. Adding a silence check (and reinstalling) was followed by "that worked".
+- The user suggested showing the git commit in the app. Because builds are tested before they're committed, it also shows "+" and the build time.
+
+**Next:** build Find it; consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

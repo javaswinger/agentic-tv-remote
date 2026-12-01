@@ -431,6 +431,104 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Committed and pushed.
 
+## 10. Finding and opening shows (2026-12-01)
+
+> when I opened Netflix search then typed "27 hours" - pressing "Send" does nothing
+>
+> I thought each app has a different keyboard layout
+
+> I would like to support the ones we commonly use which are: 1. Netflix 2. Hulu 3. AppleTV 4. YouTube
+
+> is there a way to get a kist of apps on Samsung TV and also list on DirecTV ?
+
+> this is the real problem I am trying to solve - sometimes we know where a show is that we want to watch, like on Netflxi; sometimes we know a movie or show is out but we don't know where it is (if I search for it on SamsungTV I expected it to find it on anywhere but that does not always work especially for foreign shows; it would be nice to have a list of apps to open then and automatically go to the search box; lastly I hate having each app with its own keyboard so I am hoping they all allow entering text without using the keyboard in the app
+
+→ The goal became "find it, then get me there" instead of typing.
+
+> one more nuance - some of the saame apps are on SansungTV and DirecTV but some of the access only works thru DirecTV
+
+> *[list of five apps, including Amazon Prime, that work on both]*
+
+→ Everything opens on the DirecTV box.
+
+> Netflkix is open in DirecTV
+
+> the TV is on and Netfix is open in DirecTV
+
+> now both SamsungTV is on and DirecTV is open
+
+> *[output of a test connection that succeeded]*
+
+> living room and I am DirecTV Netflix search screen
+
+> nothing appeared in search field
+
+> in Netflix the magnifying glass is highlighted and so one key to the left went to the Home tab which is to the right of the magnifying glass
+
+> down goes to space button which is highlighted
+
+> nothing appeared
+
+→ Netflix ignores letter keys.
+
+> in the last year Netflix changed the UI so I would prefer not doing what we did in the SamsungTV part of the code as it also would break if DirecTV changes anything about the keyboard in a future update
+
+→ No more keyboard mapping.
+
+> start with 1
+
+> nothing changed
+
+> YouTube opened but most apps now require selecting a user even  if one one exists - now I am still on Netflix search - should I try Netflix home page instead as starting point?
+
+> ready
+
+> nothing changed - so I exited Netflix and now on YouTube
+
+> I am on Netflix Home
+
+→ Links open apps, but Netflix drops the title.
+
+> I am in the Hulu search screen on the letter "A"
+
+> nothing
+
+> yes Hulu has its own keyboard which is different from Netflix - thus one of the reasons for this TV Remote app
+
+> try searcg
+
+> "Stranger Things" using microphone returned a list - I selected one of them and it opened it in Netflix
+>
+> "Ballard" using microphone returned a single Amazon Prime link - when selected opened in in Amazon Prime and waited for me to select an episode
+>
+> "Toos: The Van der Valk Kidnapping" - exists on Netflix but the list returns links to real life news stories
+>
+> "27 hours on Netflix" using microphone did not work as it opened Netflix on the search page with that actual text in the search box, which does not match anything
+
+> ready
+
+> I was on Netflix search with text "127 hours on Netflix"
+
+> ready
+
+> Empty - and previously I said "127 hours on netflix"
+
+→ Voice is the only route found into Netflix's search.
+
+> Add the buttons so I can test it and I now have an API key for themoviedb.org
+
+> none of the buttons work
+
+> btw: I saved the TMDB API key
+
+> I am in the living room - maybe showing the Git commit hash as the version at the bottom of the app as "TV Remove app v#" would be helpful
+
+> that worked
+
+> check it in
+
+→ App buttons, version line and reconnect after silence; committed and pushed.
+
 ---
 
 ## What worked about these prompts

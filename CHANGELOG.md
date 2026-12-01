@@ -13,6 +13,10 @@
 - The app says when the iPhone isn't on Wi-Fi and reconnects when it returns; returning to the app no longer drops working connections
 - Connection errors are in plain language, and an unpaired box says so
 - DirecTV search: numbers work, and Send now opens a new, empty search from anywhere before typing. Spaces use the on-screen key; pressing another DirecTV button in the app stops the typing
+- Buttons open Netflix, Hulu, Prime, Apple TV and YouTube on the DirecTV box, and say so if an app doesn't open
+- The app reconnects when the DirecTV box goes silent for about 15 seconds
+- The version (git commit and build time) is at the bottom of the screen
+- The Apps hint no longer says Netflix accepts text
 - Removed the DirecTV search buttons (New Search, Delete, Space); Send does it all
 - Text stays in the field after Send, with a small × to clear it
 - Button labels stay on one line; Back, Home, Play/Pause and the channel buttons have visible labels, and Guide has a clearer icon
