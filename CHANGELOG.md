@@ -13,6 +13,7 @@
 - The app says when the iPhone isn't on Wi-Fi and reconnects when it returns; returning to the app no longer drops working connections
 - Connection errors are in plain language, and an unpaired box says so
 - DirecTV search: numbers work, and Send now opens a new, empty search from anywhere before typing. Spaces use the on-screen key; pressing another DirecTV button in the app stops the typing
+- Find it: look up a movie or show for Rotten Tomatoes critics and audience scores (with counts and a color cue), Ebert's stars, and where it streams; tapping an app's icon opens it on the box. IMDb fills in when Rotten Tomatoes has nothing
 - Send searches YouTube and Prime by link, with no keyboard; DirecTV search is the third choice. The old YouTube typing is gone
 - Once a Samsung TV doesn't accept the phone, nothing automatic asks again until Connect or On is tapped
 - Buttons (the apps' own icons, downloaded by `setup.sh` and not in git) open Netflix, Hulu, Prime, Apple TV and YouTube on the DirecTV box, and say so if an app doesn't open

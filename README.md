@@ -7,6 +7,7 @@ type on the iPhone keyboard or dictate, and the text lands on the TV.
 |---|---|
 | Arrows / OK / Back / Home | Sent to the device highlighted in the segmented control at the top |
 | Open Netflix, Hulu, Prime, Apple TV or YouTube on the DirecTV box | App links over the Android TV remote protocol |
+| Find it: ratings, and where a movie or show streams | TMDB (titles, and services from JustWatch) and MDBList (scores), over the internet |
 | Search YouTube or Prime on the DirecTV box | A search link, with no keyboard. Netflix, Apple TV and Hulu don't accept one |
 | DirecTV's own search | Opens a new search and auto-types letters, numbers and spaces on DirecTV's on-screen keyboard |
 | Text in Samsung's built-in apps | Samsung WebSocket API (only works if that app uses Samsung's system keyboard) |
@@ -105,6 +106,24 @@ Use a new file name for each image. To include the phone frame, press **⇧⌘4*
 ### What needs a real iPhone
 
 Wi-Fi switching, the Local Network permission and dictation. Connect the iPhone to the Mac, turn on **Settings → Privacy & Security → Developer Mode**, and run the app from Xcode. With a free Apple account it expires after 7 days there too.
+
+## Find it
+
+Choose **Find it**, type or dictate a title, and tap Find. It needs two free keys in `Config/Local.xcconfig` (git-ignored), then `./scripts/setup.sh` and a new build:
+
+| Key | From | For |
+|---|---|---|
+| `TMDB_KEY` | themoviedb.org (the short API key) | Titles, and the services that stream them in the US |
+| `MDBLIST_KEY` | mdblist.com → Preferences → API Access | Scores. Without it, titles show no scores |
+
+- **Critics** and **Audience** are Rotten Tomatoes scores, "–" when there's none. **Ebert** shows when his site rated it. **IMDb** shows only when both Rotten Tomatoes scores are missing. Each button opens that site's page (a Rotten Tomatoes search if the page isn't known).
+- Dots: green is 75% and up (IMDb 7.5, Ebert 3), yellow 60% and up (IMDb 6, Ebert 2), red below that. These cutoffs are ours, not the sites'.
+- Tapping an app's icon opens it on the box. YouTube and Prime also search for the title; for the others, the main screen shows the title to look for.
+- Searches are sent to TMDB and MDBList. Each uses up to 8 MDBList requests; the free limit is reportedly 1,000 a day.
+- The keys are inside the built app, so anyone with a copy could read them.
+- Tried first: OMDb. It returned no Rotten Tomatoes scores for seven well-known titles. Rotten Tomatoes has no personal API keys that we could find.
+
+Title data from [TMDB](https://www.themoviedb.org) and JustWatch, scores from [MDBList](https://mdblist.com). This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## DirecTV search typing
 
@@ -247,6 +266,7 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 - `TVRemote/Samsung/SamsungTV.swift`: Samsung WebSocket remote (`wss://TV:8002`)
 - `TVRemote/AndroidTV/`: Android TV remote protocol: pairing (port 6467), remote (port 6466), small protobuf encoder
 - `TVRemote/DirecTV/DirecTVKeyboard.swift`: plans key presses for DirecTV's on-screen keyboard
+- `TVRemote/Find/`: title lookup (TMDB and MDBList)
 - `TVRemote/Views/`: SwiftUI screens
 - `scripts/stamp_version.sh`: puts the git commit and build time in the app (`+` = uncommitted changes)
 - `project.yml`: XcodeGen project definition
@@ -262,9 +282,10 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 - [x] Power: Off and On work in both rooms (reported by the user)
 - [x] App buttons open all five apps on the box (reported by the user)
 - [ ] App buttons when the TV is showing a Samsung app, or the box is off
-- [ ] Find it: look up where a show streams (TMDB found all three test titles, including one Google's voice search missed)
+- [x] Find it: lookups checked in the simulator
+- [ ] Find it on the phone: opening apps from results, rating pages, dictation
 - [x] Search links: YouTube and Prime work; Netflix, Apple TV and Hulu don't (reported by the user)
-- [ ] YouTube and Prime search from the phone: spaces, and sending corrected text
+- [x] YouTube and Prime search from the phone, including spaces and corrected text (reported by the user)
 - [ ] Repeat Allow prompts: fixed in tests against a stand-in TV; not confirmed as the cause
 - [ ] Play/Pause: which apps on the box respond to it? (It doesn't control apps running on the Samsung)
 - [x] Digits in DIRECTV search, with Send opening the search itself (reported by the user)

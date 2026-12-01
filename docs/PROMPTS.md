@@ -585,6 +585,46 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Committed, pushed, then installed.
 
+> those all worked - I got an approval message when I searched for "24" in DirecTV - "Prime" search also worked eventhough not in your testing list
+
+> so give up on Hulu and Apple TV for now as the icon buttons can open those and then I have to use their keyboards with the hardware remote as a work around?
+
+> let's move onto "Find it" implementation using TMDB - I would love to see the ratings along with the title and where can be watched as my [family member] and I loose so much time do that by searching on our phones for iMDB and Rotten Tomatoes (my [family member] uses Roger Ebert ratings also) - does TMDB work for TV shows also?
+
+→ Find it built: matches, services, and links to rating sites.
+
+> I have an OMDb API key npw
+
+> forget the Roger Ebert
+
+> Local.xcconfig has both keys
+
+> btw: remove the IMDB ratings as they don't mean anything
+
+> is there a key for Rotten Tomatoes?
+
+> I added the MDB key
+
+→ MDBList had Rotten Tomatoes scores, and Ebert's.
+
+> yes to 1 and 2 - except I would rather see "Critics" and "Audience" on the labels and "Toos" does have ratings: [IMDb link]
+
+> this is an example of great reviews: [IMDb link to Mad Men]
+>
+> this is an example of a bad show: [IMDb link to The Brothers Grunt]
+
+> instead of "No rotten tomatoes score" I would rather see "-" like was done when missing critics reviews
+>
+> I like how Rotten Tomatoes displsys its data by showing percentage and counts of "Reviews" or "Ratings": [Rotten Tomatoes link to Step Brothers]
+>
+> Yes please do the above
+
+→ Scores with counts and color dots.
+
+> check it in
+
+→ Committed and pushed.
+
 ---
 
 ## What worked about these prompts

@@ -116,4 +116,10 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - The user suspected the polling of bringing up approval messages. In tests, a stand-in TV that dropped the app without a reason was tried 5 times in 48 seconds; Claude had seen the same retries earlier and called them intended. Fixed (1 or 2 tries). Whether that is what the user saw isn't known.
 - Checked in on request before the new version was tried on the phone.
 
-**Next:** build Find it; consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
+- Find it: the user wanted ratings next to where a show can be watched, to stop searching IMDb, Rotten Tomatoes and Ebert on two phones. TMDB covered series as well as movies.
+- Ratings took several turns. Claude promised Rotten Tomatoes scores from OMDb, which had none for seven titles, and said no Ebert score was available. MDBList had both. IMDb was removed as meaningless, then came back as a fallback when the user showed that "Toos" had a rating there and nowhere else.
+- The user's two examples (Mad Men, The Brothers Grunt) showed that nothing made a bad show look bad. Added a color dot beside each number, and review counts the way Rotten Tomatoes shows them.
+- "24" in DirecTV brought up an approval message once. The phone had both TVs' approvals saved, so the cause is unknown.
+- Checked in on the user's request; the report didn't say what had been tried on the phone.
+
+**Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
