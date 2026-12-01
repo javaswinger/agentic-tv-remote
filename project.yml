@@ -48,3 +48,5 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         ClientCertPassword: $(CLIENT_CERT_PASSWORD)
+        TMDBKey: $(TMDB_KEY)
+        MDBListKey: $(MDBLIST_KEY)

@@ -9,3 +9,12 @@ APP_BUNDLE_ID = com.example.tvremote
 
 // Password for the locally generated client certificate (setup.sh fills this in).
 CLIENT_CERT_PASSWORD =
+
+// TMDB (The Movie Database, e.g. https://www.themoviedb.org/settings/api)
+TMDB_KEY =
+
+// OMDb key for show ratings, e.g. https://omdbapi.com/apikey.aspx
+OMDB_KEY =
+
+// MDB key for show ratings, e.g. https://mdblist.com/preferences/#api
+MDBLIST_KEY =

@@ -8,6 +8,7 @@ enum ControlTarget: String, CaseIterable, Identifiable {
 }
 
 enum TextMode: String, CaseIterable, Identifiable {
+    case find = "Find it"
     case youTube = "YouTube"
     case prime = "Prime"
     case directv = "DirecTV"
@@ -50,11 +51,14 @@ struct RemoteView: View {
     @StateObject private var wifi = WiFiMonitor()
 
     @State private var target: ControlTarget = .directv
-    @State private var textMode: TextMode = .youTube
+    @State private var textMode: TextMode = .find
     @State private var text = ""
     @FocusState private var textFocused: Bool
     @State private var note: String?
     @State private var showPairing = false
+    @State private var showFind = false
+    /// What to look for in the app Find it just opened.
+    @State private var reminder: String?
 
     @AppStorage("typingInterval") private var typingInterval = 0.12
     @Environment(\.scenePhase) private var scenePhase
@@ -125,6 +129,10 @@ struct RemoteView: View {
                 tv.disconnect()
                 box.disconnect()
             }
+        }
+        .sheet(isPresented: $showFind) {
+            FindView(words: text.trimmingCharacters(in: .whitespacesAndNewlines),
+                     boxConnected: box.isConnected, open: openFound)
         }
         .sheet(isPresented: $showPairing) {
             PairingView(host: room.directvHost) { box.connect() }
@@ -245,25 +253,6 @@ struct RemoteView: View {
         return "Not connected"
     }
 
-    /// The app's own icon, or its name if the icon wasn't downloaded. Always the same size.
-    private func appIcon(_ app: BoxApp) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        return Color("ButtonFill")
-            .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                if let image = UIImage(named: app.icon) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    Text(app.name).font(.footnote.weight(.medium)).singleLineButton().padding(3)
-                }
-            }
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 1))  // edge for white or black icons
-            .frame(maxWidth: 72)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-    }
-
     /// Opens streaming apps on the DirecTV box.
     private var appSection: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -274,7 +263,10 @@ struct RemoteView: View {
                         note = nil
                         box.open(app)
                     } label: {
-                        appIcon(app)
+                        AppIcon(app: app)
+                            .frame(maxWidth: 72)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(IconButtonStyle())
                     .accessibilityLabel("Open \(app.name)")
@@ -344,18 +336,21 @@ struct RemoteView: View {
                     }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .submitLabel(.send)
+                    .submitLabel(isFinding ? .search : .send)
                     .onSubmit(sendText)
-                Button("Send", action: sendText)
+                Button(isFinding ? "Find" : "Send", action: sendText)
                     .singleLineButton()
                     .fixedSize()
                     .buttonStyle(.borderedProminent)
                     .tint(Color("AccentFill"))   // white text needs the darker teal
-                    .disabled(box.isTyping || text.isEmpty)
+                    .disabled((box.isTyping && !isFinding) || text.isEmpty)
             }
 
             if box.isTyping {
                 ProgressView("Searching on the TV…").font(.footnote)
+            }
+            if let reminder {
+                Text(reminder).font(.footnote.weight(.semibold))
             }
             if let note {
                 Text(note).font(.footnote).foregroundStyle(.orange)
@@ -409,6 +404,8 @@ struct RemoteView: View {
                                 : "Apps built into the Samsung TV. Select a text box on the TV first."
         }
         switch textMode {
+        case .find:
+            return "Ratings, and where a movie or show is streaming."
         case .youTube:
             return "Send opens YouTube and searches for you."
         case .prime:
@@ -478,10 +475,30 @@ struct RemoteView: View {
         }
     }
 
+    private var isFinding: Bool { target == .directv && textMode == .find }
+
+    /// YouTube and Prime can be given the title; in the others you search for it yourself.
+    private func openFound(_ app: BoxApp, _ title: FoundTitle) {
+        showFind = false
+        switch app.package {
+        case BoxApp.youTube.package: box.open(app, link: BoxApp.youTubeSearchLink(title.name))
+        case BoxApp.prime.package: box.open(app, link: BoxApp.primeSearchLink(title.name))
+        default:
+            box.open(app)
+            reminder = "Search \(app.name) for \u{201C}\(title.name)\u{201D}"
+        }
+    }
+
     private func sendText() {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty, !(target == .directv && box.isTyping) else { return }
+        guard !value.isEmpty, isFinding || !(target == .directv && box.isTyping) else { return }
         note = nil
+        reminder = nil
+        if isFinding {
+            textFocused = false
+            showFind = true
+            return
+        }
         if target == .tv {
             if !tv.imeActive { note = "No Samsung keyboard open. Select a text box on the TV first." }
             tv.sendText(value)
@@ -492,6 +509,8 @@ struct RemoteView: View {
             return
         }
         switch textMode {
+        case .find:
+            break   // handled above
         case .youTube:
             box.open(.youTube, link: BoxApp.youTubeSearchLink(value))
         case .prime:

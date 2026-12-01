@@ -10,15 +10,22 @@ struct BoxApp: Identifiable {
     let link: String
     /// What the box reports when the app is in front.
     let package: String
+    /// TMDB's numbers for this service's subscription, free and ad-supported plans.
+    let tmdbProviders: Set<Int>
 
     var id: String { package }
 
     static let all = [
-        BoxApp(name: "Netflix", icon: "icon-netflix.jpg", link: "nflx://www.netflix.com/search?q=", package: "com.netflix.ninja"),
-        BoxApp(name: "Hulu", icon: "icon-hulu.jpg", link: "https://www.hulu.com/hub/home", package: "com.hulu.livingroomplus"),
-        BoxApp(name: "Prime", icon: "icon-prime.jpg", link: "https://app.primevideo.com", package: "com.amazon.amazonvideo.livingroom"),
-        BoxApp(name: "Apple TV", icon: "icon-appletv.jpg", link: "https://tv.apple.com", package: "com.apple.atve.androidtv.appletv"),
-        BoxApp(name: "YouTube", icon: "icon-youtube.jpg", link: "https://www.youtube.com", package: "com.google.android.youtube.tv")
+        BoxApp(name: "Netflix", icon: "icon-netflix.jpg", link: "nflx://www.netflix.com/search?q=", package: "com.netflix.ninja",
+               tmdbProviders: [8, 1796]),
+        BoxApp(name: "Hulu", icon: "icon-hulu.jpg", link: "https://www.hulu.com/hub/home", package: "com.hulu.livingroomplus",
+               tmdbProviders: [15]),
+        BoxApp(name: "Prime", icon: "icon-prime.jpg", link: "https://app.primevideo.com", package: "com.amazon.amazonvideo.livingroom",
+               tmdbProviders: [9, 613, 2100]),
+        BoxApp(name: "Apple TV", icon: "icon-appletv.jpg", link: "https://tv.apple.com", package: "com.apple.atve.androidtv.appletv",
+               tmdbProviders: [350]),
+        BoxApp(name: "YouTube", icon: "icon-youtube.jpg", link: "https://www.youtube.com", package: "com.google.android.youtube.tv",
+               tmdbProviders: [192, 235])
     ]
 
     static let youTube = all.first { $0.package == "com.google.android.youtube.tv" }!
@@ -35,7 +42,7 @@ struct BoxApp: Identifiable {
         "https://app.primevideo.com/search?phrase=" + encoded(words)
     }
 
-    private static func encoded(_ words: String) -> String {
+    static func encoded(_ words: String) -> String {
         var allowed = CharacterSet.alphanumerics.intersection(CharacterSet(charactersIn: "\u{0}"..."\u{7F}"))
         allowed.insert(charactersIn: "-._~")
         return words.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
