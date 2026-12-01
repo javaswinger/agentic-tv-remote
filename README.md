@@ -7,7 +7,7 @@ type on the iPhone keyboard or dictate, and the text lands on the TV.
 |---|---|
 | Arrows / OK / Back / Home | Sent to the device highlighted in the segmented control at the top |
 | Open Netflix, Hulu, Prime, Apple TV or YouTube on the DirecTV box | App links over the Android TV remote protocol |
-| Text in YouTube on the DirecTV box | Android TV remote protocol (the one the Google TV app uses). Netflix and Hulu draw their own keyboards and ignore it |
+| Search YouTube or Prime on the DirecTV box | A search link, with no keyboard. Netflix, Apple TV and Hulu don't accept one |
 | DirecTV's own search | Opens a new search and auto-types letters, numbers and spaces on DirecTV's on-screen keyboard |
 | Text in Samsung's built-in apps | Samsung WebSocket API (only works if that app uses Samsung's system keyboard) |
 | Volume / Mute | Samsung TV (falls back to the DirecTV box) |
@@ -33,6 +33,7 @@ cd TVRemote
 |---|---|
 | `Config/Local.xcconfig` | `DEVELOPMENT_TEAM` (your Apple Team ID), `APP_BUNDLE_ID`, and a generated `CLIENT_CERT_PASSWORD` |
 | `Config/Rooms.plist` | Optional room names and IPs (Samsung TV + DirecTV box per room) |
+| `TVRemote/Resources/AppIcons/` | The streaming apps' icons, downloaded from the App Store listing (trademarks of their owners). Without them the buttons show names |
 | `TVRemote/Resources/client.p12` | A client certificate + private key generated on your Mac. The DirecTV box pairs with it |
 
 Edit `Config/Local.xcconfig` (and `Config/Rooms.plist` if you like), run `./scripts/setup.sh` again, open `TVRemote.xcodeproj`, and run it on your iPhone.
@@ -107,7 +108,7 @@ Wi-Fi switching, the Local Network permission and dictation. Connect the iPhone 
 
 ## DirecTV search typing
 
-- Choose **DirecTV search**, type, and tap Send. The app leaves what you're watching, opens a new search and types it; it replaces any earlier search.
+- Choose **DirecTV**, type, and tap Send. The app leaves what you're watching, opens a new search and types it; it replaces any earlier search.
 - The text stays in the field after Send. Fix it and Send again, or tap **×** to clear it.
 - Other DirecTV buttons in the app stop the typing. Don't use the real remote while it types: the app can't see the screen.
 - The search must open on the letters page. The app leaves it there after each search; if the real remote or an interrupted search left it on numbers, select `abc` once.
@@ -187,13 +188,13 @@ The secret is `SHA-256(client modulus ‖ client exponent ‖ server modulus ‖
 | `remote_set_active` (2) | `remote_set_active {active: 615}`; the remote is now live |
 | `remote_ping_request` (8), every ~5 s | `remote_ping_response {val1}` (9). Missed pings drop the connection. If the box is silent for 15 s, the app reconnects |
 | `remote_start {started}` (40) | none; `started` says whether the box is on |
-| `remote_ime_key_inject` (20), `remote_ime_show_request` (22), `remote_ime_batch_edit` (21) | none; the app stores the IME counters they contain |
+| `remote_ime_key_inject` (20) | none; it names the app in front |
 
 **Power On** always opens a new session first (one from before the box slept may be dead), then sends Wake (224). If the box reported it was off, the app follows with Power (26, only if it still says off) and Home, because a key press prompts CEC to turn on the TV.
 
 Commands the app sends:
 - **Key:** `remote_key_inject {key_code, direction: SHORT(3)}` (10)
-- **Text:** `remote_ime_batch_edit {ime_counter, field_counter, edit_info {insert:1, text_field_status {start:len, end:len, value:text}}}` (21). This replaces the text in the focused field. It works in YouTube but **not** in Netflix, Hulu or DIRECTV's own search, which draw their own keyboards. Netflix and Hulu also ignored letter keys (`KEYCODE_A`…).
+- **Text (no longer used):** `remote_ime_batch_edit` (21) worked in YouTube, but a second send added to the first. Delete (67) erases characters there, but extra Deletes on an empty field appeared to act as Back. The box didn't report YouTube's text field, so apps that take text can't be detected that way. Netflix, Hulu and DIRECTV's own search ignored it; Netflix, Hulu and Apple TV also ignored letter keys (`KEYCODE_A`…).
 - **Open an app:** `remote_app_link_launch_request {app_link}` (90). The box then reports the open app's package in `remote_ime_key_inject` (20 → 1 → 12). A link the box rejects returns `remote_error` (3) and drops the connection.
 
 | App | Link | Package |
@@ -203,6 +204,8 @@ Commands the app sends:
 | Prime | `https://app.primevideo.com` | `com.amazon.amazonvideo.livingroom` |
 | Apple TV | `https://tv.apple.com` | `com.apple.atve.androidtv.appletv` |
 | YouTube | `https://www.youtube.com` | `com.google.android.youtube.tv` |
+
+Search links that work: `https://www.youtube.com/results?search_query=<words>` and `https://app.primevideo.com/search?phrase=<words>`. Apple TV dropped the words (`tv.apple.com/us/search?term=`, `tv.apple.com/search?q=`), and Hulu showed "There was an error playing this video" (`hulu.com/search?q=`).
 
 Netflix opens from several links but ignores the title or search words in them. Didn't work: `https://www.hulu.com`, `hulu://`, `https://www.netflix.com/search?q=`. The Search key (84) opens Google's voice prompt, which takes no text.
 
@@ -260,7 +263,9 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 - [x] App buttons open all five apps on the box (reported by the user)
 - [ ] App buttons when the TV is showing a Samsung app, or the box is off
 - [ ] Find it: look up where a show streams (TMDB found all three test titles, including one Google's voice search missed)
-- [ ] Text in Prime and Apple TV on the box
+- [x] Search links: YouTube and Prime work; Netflix, Apple TV and Hulu don't (reported by the user)
+- [ ] YouTube and Prime search from the phone: spaces, and sending corrected text
+- [ ] Repeat Allow prompts: fixed in tests against a stand-in TV; not confirmed as the cause
 - [ ] Play/Pause: which apps on the box respond to it? (It doesn't control apps running on the Samsung)
 - [x] Digits in DIRECTV search, with Send opening the search itself (reported by the user)
 - [ ] DIRECTV search: shorten the typing time; detect a search left on the numbers page

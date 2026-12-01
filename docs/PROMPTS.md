@@ -529,6 +529,62 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → App buttons, version line and reconnect after silence; committed and pushed.
 
+> does the Apps search supposed to work?
+
+> only problem now is I don't know what actually works in the App
+>
+> I want to switch all of the App buttons to be the app Icons instead of text - those are useful as they open the apps and I can use the navigation arrows to move around
+
+> install it
+
+→ App icons; the text card names only what works.
+
+> YouTube in DirecTV is broken if you fix text sent as the secnd Send does not clear the text
+
+> btw: also it appears that the approval messages appear too frequenctly now - I was expecting maybe once with each new app deployed on the phone but the polling must be doing something to make it appear more often
+
+→ Found and fixed repeated connection tries.
+
+> when following your sequence: 1. "xyz" worked 2. "abcxyz" appended to the end so resulted in "xyzabcxyz"
+
+> YouTube keyboard is still open and current text is "xyzanc" from my searches"
+
+> go ahead as it is currently on YouTube search - some of the keyboards have a "CLEAR" button like youTube
+
+> "cats" was in the search and the results appeared - no approval messages
+
+→ YouTube is searched by link.
+
+> test Prime
+
+> that worked!
+
+> Apple TV app must have updated as I had to jump thru hoops to login but now it is working
+
+> I am on the DirecTV home page now
+
+> Apple TV forced me to accept a prompt - I am back on DirecTV home page now
+
+> it is on the search page but no text appears
+
+> no, still empty - typing manually works
+
+> no my "age" is still in the search
+>
+> go Hulu
+
+> I have to select my user every time in Hulu
+
+> in Hulu - this time it did not force me to pick a profile
+
+> message appeared "Oops. There was an error playing this video."
+
+→ Prime added to Send; Apple TV and Hulu open only.
+
+> install it and check it in
+
+→ Committed, pushed, then installed.
+
 ---
 
 ## What worked about these prompts

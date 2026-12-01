@@ -110,4 +110,10 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - All five apps open by link, so they became buttons. "None of the buttons work" on the phone was never explained: the messages matched, and the app's code worked from a simulator. A dead connection is the best guess. Adding a silence check (and reinstalling) was followed by "that worked".
 - The user suggested showing the git commit in the app. Because builds are tested before they're committed, it also shows "+" and the build time.
 
+- "I don't know what actually works": the text card promised more than it did. It now offers only searches that work. The app buttons became the apps' own icons.
+- The user found that a second YouTube Send added to the first. Delete worked from the Mac, but right after 12 quick Deletes the box switched to Hulu, so deleting blindly was dropped. The user pointed out YouTube's on-screen Clear button; using it would mean another layout map.
+- A YouTube search link worked at once, with no keyboard, and so did Prime. Apple TV (after a login and a prompt spoiled the first tries) reached search but dropped the words. Hulu showed a playback error.
+- The user suspected the polling of bringing up approval messages. In tests, a stand-in TV that dropped the app without a reason was tried 5 times in 48 seconds; Claude had seen the same retries earlier and called them intended. Fixed (1 or 2 tries). Whether that is what the user saw isn't known.
+- Checked in on request before the new version was tried on the phone.
+
 **Next:** build Find it; consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
