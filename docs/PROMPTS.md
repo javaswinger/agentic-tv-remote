@@ -625,6 +625,12 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Committed and pushed.
 
+> remove "v" in the label at the bottom and my phone has "dacbcc8" but I thought it would be "a21e18d" instead
+
+> check it in and install
+
+→ "v" removed; committed, then built and installed from that commit.
+
 ---
 
 ## What worked about these prompts

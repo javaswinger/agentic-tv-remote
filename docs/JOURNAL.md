@@ -122,4 +122,6 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - "24" in DirecTV brought up an approval message once. The phone had both TVs' approvals saved, so the cause is unknown.
 - Checked in on the user's request; the report didn't say what had been tried on the phone.
 
+- The version label confused the user: a build tested before check-in shows the previous commit with "+". Check-ins are now one commit, and a matching build is made from it when asked.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

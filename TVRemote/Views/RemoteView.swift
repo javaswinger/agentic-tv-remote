@@ -144,7 +144,7 @@ struct RemoteView: View {
         let info = Bundle.main.infoDictionary
         let commit = info?["GitCommit"] as? String ?? "unknown"
         let time = info?["BuildTime"] as? String
-        return "TV Remote app v\(commit)" + (time.map { " · \($0)" } ?? "")
+        return "TV Remote app \(commit)" + (time.map { " · \($0)" } ?? "")
     }()
 
     // MARK: - Sections
