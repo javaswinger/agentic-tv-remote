@@ -44,10 +44,6 @@ final class AndroidTVRemote: ObservableObject {
     let host: String
 
     private var connection: FramedTLSConnection?
-    private var imeCounter = 0
-    private var fieldCounter = 0
-    private var hasImeCounter = false
-    private var hasFieldCounter = false
 
     /// Whether the box says it's on (nil = it hasn't told us).
     private var isOn: Bool?
@@ -227,7 +223,7 @@ final class AndroidTVRemote: ObservableObject {
     }
 
     /// Opens an app on the box and waits for the box to report it's in front.
-    func open(_ app: BoxApp) {
+    func open(_ app: BoxApp, link: String? = nil) {
         guard isConnected else { return }
         stopTyping()
         openFailed = nil
@@ -241,7 +237,7 @@ final class AndroidTVRemote: ObservableObject {
                 self.finishOpening(failed: app.name)
             }
         }
-        send { w in w.message(90) { l in l.string(1, app.link) } }   // remote_app_link_launch_request
+        send { w in w.message(90) { l in l.string(1, link ?? app.link) } }   // remote_app_link_launch_request
     }
 
     private func finishOpening(failed name: String? = nil) {
@@ -254,29 +250,6 @@ final class AndroidTVRemote: ObservableObject {
     private func stopTyping() {
         typingID += 1
         if isTyping { isTyping = false }
-    }
-
-    /// Replaces the text in the focused text box (works in apps that use the
-    /// standard Android keyboard, e.g. YouTube — not DirecTV's own search).
-    func sendText(_ text: String) {
-        guard isConnected else { return }
-        let ime = imeCounter
-        let field = fieldCounter
-        let length = text.unicodeScalars.count
-        send { w in
-            w.message(21) { b in      // remote_ime_batch_edit
-                b.int(1, ime)
-                b.int(2, field)
-                b.message(3) { e in   // edit_info
-                    e.int(1, 1)       // insert
-                    e.message(2) { o in
-                        o.int(1, length)
-                        o.int(2, length)
-                        o.string(3, text)
-                    }
-                }
-            }
-        }
     }
 
     // MARK: - Protocol
@@ -325,23 +298,11 @@ final class AndroidTVRemote: ObservableObject {
         } else if let ping = m.message(8) {             // remote_ping_request
             let value = ping.int(1) ?? 0
             send { w in w.message(9) { p in p.int(1, value) } }
-        } else if let inject = m.message(20) {          // remote_ime_key_inject
+        } else if let inject = m.message(20) {          // remote_ime_key_inject: the app in front
             if let package = inject.message(1)?.string(12) {
                 currentPackage = package
                 if package == openingPackage { finishOpening() }
             }
-            imeCounter = inject.message(1)?.int(1) ?? 0
-            fieldCounter = inject.message(2)?.int(1) ?? 0
-            hasImeCounter = imeCounter != 0
-            hasFieldCounter = fieldCounter != 0
-        } else if let show = m.message(22) {            // remote_ime_show_request
-            if let field = show.message(2) {
-                fieldCounter = field.int(1) ?? 0
-                hasFieldCounter = true
-            }
-        } else if let edit = m.message(21) {            // remote_ime_batch_edit
-            if !hasImeCounter { imeCounter = edit.int(1) ?? 0 }
-            if !hasFieldCounter { fieldCounter = edit.int(2) ?? 0 }
         } else if m.has(3) {                            // remote_error
             status = "The DirecTV box reported an error"
         }

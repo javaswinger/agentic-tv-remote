@@ -7,6 +7,13 @@ extension View {
     }
 }
 
+/// Dims a picture button while it's pressed.
+struct IconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 /// Teal-tinted button (the system bordered style is gray, which looks muddy on teal).
 struct SoftButtonStyle<S: InsettableShape>: ButtonStyle {
     let shape: S

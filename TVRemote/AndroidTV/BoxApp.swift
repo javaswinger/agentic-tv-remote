@@ -5,6 +5,8 @@ import Foundation
 /// it drop the connection.
 struct BoxApp: Identifiable {
     let name: String
+    /// Image file downloaded by scripts/fetch_app_icons.sh (may be missing).
+    let icon: String
     let link: String
     /// What the box reports when the app is in front.
     let package: String
@@ -12,10 +14,30 @@ struct BoxApp: Identifiable {
     var id: String { package }
 
     static let all = [
-        BoxApp(name: "Netflix", link: "nflx://www.netflix.com/search?q=", package: "com.netflix.ninja"),
-        BoxApp(name: "Hulu", link: "https://www.hulu.com/hub/home", package: "com.hulu.livingroomplus"),
-        BoxApp(name: "Prime", link: "https://app.primevideo.com", package: "com.amazon.amazonvideo.livingroom"),
-        BoxApp(name: "Apple TV", link: "https://tv.apple.com", package: "com.apple.atve.androidtv.appletv"),
-        BoxApp(name: "YouTube", link: "https://www.youtube.com", package: "com.google.android.youtube.tv")
+        BoxApp(name: "Netflix", icon: "icon-netflix.jpg", link: "nflx://www.netflix.com/search?q=", package: "com.netflix.ninja"),
+        BoxApp(name: "Hulu", icon: "icon-hulu.jpg", link: "https://www.hulu.com/hub/home", package: "com.hulu.livingroomplus"),
+        BoxApp(name: "Prime", icon: "icon-prime.jpg", link: "https://app.primevideo.com", package: "com.amazon.amazonvideo.livingroom"),
+        BoxApp(name: "Apple TV", icon: "icon-appletv.jpg", link: "https://tv.apple.com", package: "com.apple.atve.androidtv.appletv"),
+        BoxApp(name: "YouTube", icon: "icon-youtube.jpg", link: "https://www.youtube.com", package: "com.google.android.youtube.tv")
     ]
+
+    static let youTube = all.first { $0.package == "com.google.android.youtube.tv" }!
+    static let prime = all.first { $0.package == "com.amazon.amazonvideo.livingroom" }!
+
+    // YouTube and Prime accept search words in a link. Netflix and Apple TV drop them;
+    // Hulu shows a playback error.
+
+    static func youTubeSearchLink(_ words: String) -> String {
+        "https://www.youtube.com/results?search_query=" + encoded(words)
+    }
+
+    static func primeSearchLink(_ words: String) -> String {
+        "https://app.primevideo.com/search?phrase=" + encoded(words)
+    }
+
+    private static func encoded(_ words: String) -> String {
+        var allowed = CharacterSet.alphanumerics.intersection(CharacterSet(charactersIn: "\u{0}"..."\u{7F}"))
+        allowed.insert(charactersIn: "-._~")
+        return words.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
+    }
 }

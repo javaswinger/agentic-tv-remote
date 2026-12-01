@@ -8,8 +8,9 @@ enum ControlTarget: String, CaseIterable, Identifiable {
 }
 
 enum TextMode: String, CaseIterable, Identifiable {
-    case app = "Apps"
-    case search = "DirecTV search"
+    case youTube = "YouTube"
+    case prime = "Prime"
+    case directv = "DirecTV"
     var id: Self { self }
 }
 
@@ -49,7 +50,7 @@ struct RemoteView: View {
     @StateObject private var wifi = WiFiMonitor()
 
     @State private var target: ControlTarget = .directv
-    @State private var textMode: TextMode = .app
+    @State private var textMode: TextMode = .youTube
     @State private var text = ""
     @FocusState private var textFocused: Bool
     @State private var note: String?
@@ -244,23 +245,38 @@ struct RemoteView: View {
         return "Not connected"
     }
 
+    /// The app's own icon, or its name if the icon wasn't downloaded. Always the same size.
+    private func appIcon(_ app: BoxApp) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return Color("ButtonFill")
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image = UIImage(named: app.icon) {
+                    Image(uiImage: image).resizable().scaledToFill()
+                } else {
+                    Text(app.name).font(.footnote.weight(.medium)).singleLineButton().padding(3)
+                }
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.primary.opacity(0.18), lineWidth: 1))  // edge for white or black icons
+            .frame(maxWidth: 72)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+    }
+
     /// Opens streaming apps on the DirecTV box.
     private var appSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
+            HStack(spacing: 10) {
                 ForEach(BoxApp.all) { app in
                     Button {
                         haptic()
                         note = nil
                         box.open(app)
                     } label: {
-                        Text(app.name)
-                            .font(.footnote.weight(.medium))
-                            .singleLineButton()
-                            .padding(.horizontal, 3)
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                        appIcon(app)
                     }
-                    .buttonStyle(SoftButtonStyle(shape: RoundedRectangle(cornerRadius: 12)))
+                    .buttonStyle(IconButtonStyle())
                     .accessibilityLabel("Open \(app.name)")
                 }
             }
@@ -306,7 +322,7 @@ struct RemoteView: View {
     private var textCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             if target == .directv {
-                Picker("Send text to", selection: $textMode) {
+                Picker("Search in", selection: $textMode) {
                     ForEach(TextMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -393,9 +409,11 @@ struct RemoteView: View {
                                 : "Apps built into the Samsung TV. Select a text box on the TV first."
         }
         switch textMode {
-        case .app:
-            return "YouTube on the DirecTV box. Select its search box first. Netflix and Hulu don't accept text."
-        case .search:
+        case .youTube:
+            return "Send opens YouTube and searches for you."
+        case .prime:
+            return "Send opens Prime and searches for you."
+        case .directv:
             return "Send leaves what you're watching, opens a new DirecTV search and types it for you."
         }
     }
@@ -469,15 +487,16 @@ struct RemoteView: View {
             tv.sendText(value)
             return
         }
+        guard box.isConnected else {
+            note = "DirecTV box isn't connected."
+            return
+        }
         switch textMode {
-        case .app:
-            if !box.isConnected { note = "DirecTV box isn't connected." }
-            box.sendText(value)
-        case .search:
-            guard box.isConnected else {
-                note = "DirecTV box isn't connected."
-                return
-            }
+        case .youTube:
+            box.open(.youTube, link: BoxApp.youTubeSearchLink(value))
+        case .prime:
+            box.open(.prime, link: BoxApp.primeSearchLink(value))
+        case .directv:
             var keyboard = DirecTVKeyboard()   // Send always starts a new, empty search
             let plan = keyboard.plan(value)
             if !plan.keys.isEmpty {

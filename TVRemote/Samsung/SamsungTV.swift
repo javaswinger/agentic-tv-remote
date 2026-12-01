@@ -27,6 +27,30 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     private var socketOpened = false
     /// A TV that's off never answers, so give up long before the system's 60 s default.
     private static let openTimeout: TimeInterval = 6
+    /// The TV answered but didn't accept this phone. Connecting again would show its Allow prompt
+    /// again, so nothing automatic does until the user taps Connect or On. Kept per TV while the
+    /// app runs, so switching rooms doesn't ask again either.
+    private static var hostsNeedingApproval: Set<String> = []
+    private var needsApproval: Bool {
+        get { Self.hostsNeedingApproval.contains(host) }
+        set {
+            if newValue {
+                Self.hostsNeedingApproval.insert(host)
+            } else {
+                Self.hostsNeedingApproval.remove(host)
+                unexplainedDrops = 0
+            }
+        }
+    }
+    /// Times the TV accepted the connection, then dropped it without a reason.
+    private var unexplainedDrops = 0
+    private var openedAt: Date?
+    /// Open this long without connecting means the TV was waiting for an answer.
+    private var waitedForAnswer: Bool {
+        guard !isConnected, let openedAt else { return false }
+        return Date().timeIntervalSince(openedAt) >= 3
+    }
+    private static let approvalMessage = "Tap Connect, then choose Allow on the TV"
     private var tokenKey: String { "samsungToken.\(host)" }
 
     init(host: String) {
@@ -34,7 +58,13 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         super.init()
     }
 
+    /// For the Connect button: may show the TV's Allow prompt.
     func connect() {
+        needsApproval = false
+        startConnecting()
+    }
+
+    private func startConnecting() {
         if attemptsLeft > 0 {
             // Still starting up: try now, but keep the automatic retries going.
             if !socketOpened { openSocket() }
@@ -46,7 +76,12 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
 
     /// For app launch and return: leaves a working or in-progress connection alone.
     func connectIfNeeded() {
-        if socket == nil { connect() }
+        guard socket == nil else { return }
+        if needsApproval {
+            status = Self.approvalMessage
+        } else {
+            startConnecting()
+        }
     }
 
     private func openSocket() {
@@ -84,10 +119,11 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     }
 
     func disconnect() {
+        if waitedForAnswer { needsApproval = true }   // left while the Allow prompt was up
         reconnectID += 1
         attemptsLeft = 0
         closeSocket()
-        status = "Not connected"
+        status = "Not connected"   // needsApproval is kept, so coming back doesn't ask again
     }
 
     /// Turns the TV off. Its network goes down too, so drop the connection afterwards.
@@ -108,6 +144,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     /// Keeps trying to connect while the TV starts up (about 90 seconds).
     func connectWhenOn(attempts: Int = 13) {
         quietUntil = .distantPast
+        needsApproval = false
         reconnectID += 1
         tryConnect(attempts: attempts, id: reconnectID)
     }
@@ -120,13 +157,13 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let power = (info?["device"] as? [String: Any])?["PowerState"] as? String
         guard power == nil || power?.lowercased() == "on", canQuietCheck, !Task.isCancelled else { return }
-        connect()
+        startConnecting()
     }
 
     /// Only for a TV that already approved this phone, so it never pops up an Allow prompt.
     private var canQuietCheck: Bool {
         !host.isEmpty && !isConnected && socket == nil && attemptsLeft == 0 && Date() >= quietUntil
-            && !status.hasPrefix("TV said no") && !status.hasPrefix("Tap Connect, then")
+            && !needsApproval
             && UserDefaults.standard.string(forKey: tokenKey) != nil
     }
 
@@ -142,6 +179,23 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.openTimeout + 1) { [weak self] in
             self?.tryConnect(attempts: attempts - 1, id: id)
         }
+    }
+
+    /// The TV accepted the connection, then dropped it without saying why. A TV that's starting
+    /// may do that, so allow for it once, and throughout the wait after On.
+    private func noteDrop() {
+        unexplainedDrops += 1
+        let approvedBefore = UserDefaults.standard.string(forKey: tokenKey) != nil
+        let mayBeStarting = approvedBefore && !waitedForAnswer && (attemptsLeft > 0 || unexplainedDrops < 2)
+        if !mayBeStarting { askForApproval(Self.approvalMessage) }
+    }
+
+    /// Stops everything automatic, including retries after On.
+    private func askForApproval(_ message: String) {
+        needsApproval = true
+        reconnectID += 1
+        attemptsLeft = 0
+        status = message
     }
 
     private func showUnavailable(_ message: String) {
@@ -169,6 +223,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         isConnected = false
         imeActive = false
         socketOpened = false
+        openedAt = nil
     }
 
     func sendKey(_ key: String) {
@@ -205,8 +260,9 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
                     self.receive(on: ws)
                 case .failure(let error):
                     let wasConnected = self.isConnected
+                    if self.socketOpened, !wasConnected, !self.needsApproval { self.noteDrop() }
                     self.closeSocket()
-                    if !self.status.hasPrefix("TV said no"), !self.status.hasPrefix("Tap Connect, then") {
+                    if !self.needsApproval {
                         self.showUnavailable(self.reason(error, wasConnected: wasConnected))
                     }
                 }
@@ -223,12 +279,13 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
                 UserDefaults.standard.set(token, forKey: tokenKey)
             }
             isConnected = true
+            needsApproval = false
             attemptsLeft = 0
             status = "Connected"
         case "ms.channel.unauthorized":
-            status = "TV said no. Allow \"iPhone Remote\" in the TV's Device Connection Manager"
+            askForApproval("TV said no. Allow \"iPhone Remote\" in the TV's Device Connection Manager")
         case "ms.channel.timeOut":
-            status = "Tap Connect, then choose Allow on the TV"
+            askForApproval(Self.approvalMessage)
         case "ms.remote.imeStart":
             imeActive = true
         case "ms.remote.imeEnd":
@@ -242,6 +299,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
                     didOpenWithProtocol protocol: String?) {
         guard webSocketTask === socket, !isConnected else { return }
         socketOpened = true
+        openedAt = Date()
         status = "Connecting… (allow it on the TV if asked)"
     }
 

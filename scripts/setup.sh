@@ -43,7 +43,10 @@ if [ ! -f "$P12" ]; then
   echo "Generated $P12"
 fi
 
-# 4. Xcode project
+# 4. Streaming app icons (optional; needs the internet)
+./scripts/fetch_app_icons.sh || true
+
+# 5. Xcode project
 if ! command -v xcodegen >/dev/null; then
   echo "Install XcodeGen first: brew install xcodegen" >&2
   exit 1
