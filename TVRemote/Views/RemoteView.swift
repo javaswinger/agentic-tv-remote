@@ -68,6 +68,7 @@ struct RemoteView: View {
         ScrollView {
             VStack(spacing: 20) {
                 powerRow
+                if target == .directv { appSection }
                 textCard
 
                 dpad
@@ -87,6 +88,11 @@ struct RemoteView: View {
                         labeledButton("Ch Up", "chevron.up", accessibility: "Channel up") { box.sendKey(KeyCode.channelUp) }
                     }
                 }
+
+                Text(Self.version)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
             }
             .padding()
         }
@@ -123,6 +129,14 @@ struct RemoteView: View {
             PairingView(host: room.directvHost) { box.connect() }
         }
     }
+
+    /// Which build this is: git commit ("+" = uncommitted changes) and build time.
+    private static let version: String = {
+        let info = Bundle.main.infoDictionary
+        let commit = info?["GitCommit"] as? String ?? "unknown"
+        let time = info?["BuildTime"] as? String
+        return "TV Remote app v\(commit)" + (time.map { " · \($0)" } ?? "")
+    }()
 
     // MARK: - Sections
 
@@ -228,6 +242,39 @@ struct RemoteView: View {
         if status.hasPrefix("Add ") { return "No IP address" }
         if status == "Off" || status.hasPrefix("TV is off") { return "Off" }
         return "Not connected"
+    }
+
+    /// Opens streaming apps on the DirecTV box.
+    private var appSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                ForEach(BoxApp.all) { app in
+                    Button {
+                        haptic()
+                        note = nil
+                        box.open(app)
+                    } label: {
+                        Text(app.name)
+                            .font(.footnote.weight(.medium))
+                            .singleLineButton()
+                            .padding(.horizontal, 3)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(SoftButtonStyle(shape: RoundedRectangle(cornerRadius: 12)))
+                    .accessibilityLabel("Open \(app.name)")
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.large)   // five equal buttons on one line
+            .disabled(!box.isConnected)
+            .opacity(box.isConnected ? 1 : 0.5)
+
+            if let name = box.openingApp {
+                Text("Opening \(name)…").font(.footnote).foregroundStyle(.secondary)
+            } else if let name = box.openFailed {
+                Text("\(name) didn't open. Check that the box is on, then try again.")
+                    .font(.footnote).foregroundStyle(.orange)
+            }
+        }
     }
 
     private var powerRow: some View {
@@ -347,7 +394,7 @@ struct RemoteView: View {
         }
         switch textMode {
         case .app:
-            return "YouTube, Netflix and other apps on the DirecTV box. Select the app's search box first."
+            return "YouTube on the DirecTV box. Select its search box first. Netflix and Hulu don't accept text."
         case .search:
             return "Send leaves what you're watching, opens a new DirecTV search and types it for you."
         }

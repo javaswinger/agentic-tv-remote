@@ -36,6 +36,10 @@ final class AndroidTVRemote: ObservableObject {
     @Published var isConnected = false
     @Published var needsPairing = false
     @Published var isTyping = false
+    /// Name of the app being opened, until the box reports it's in front.
+    @Published var openingApp: String?
+    /// Set when an app didn't open.
+    @Published var openFailed: String?
 
     let host: String
 
@@ -51,6 +55,12 @@ final class AndroidTVRemote: ObservableObject {
     private var powerOnAttempts = 0
     private var powerOnID = 0
     private var typingID = 0
+    private var currentPackage: String?
+    private var lastHeard = Date()
+    /// The box pings every 5 s, so this much silence means the connection is dead.
+    private static let silenceLimit: TimeInterval = 15
+    private var openingPackage: String?
+    private var openID = 0
 
     /// PING | KEY | IME | POWER | VOLUME | APP_LINK
     private static let features = 1 | 2 | 4 | 32 | 64 | 512
@@ -67,6 +77,7 @@ final class AndroidTVRemote: ObservableObject {
         connection?.close()
         isConnected = false
         isOn = nil
+        currentPackage = nil
         status = "Connecting…"
         let conn = FramedTLSConnection(host: host, port: 6466, identity: ClientIdentity.identity)
         conn.onMessage = { [weak self] in self?.handle($0) }
@@ -82,8 +93,16 @@ final class AndroidTVRemote: ObservableObject {
                 self.needsPairing = false
                 self.status = "Can't reach the DirecTV box. Check that it's plugged in, then tap Connect"
             }
+            let failedApp = self.openingApp
             self.isConnected = false
             self.connection = nil
+            self.currentPackage = nil
+            if let failedApp {
+                // The box drops the connection when it rejects a link.
+                self.finishOpening(failed: failedApp)
+                self.connect()
+                return
+            }
             self.retryPowerOn()
         }
         connection = conn
@@ -106,6 +125,8 @@ final class AndroidTVRemote: ObservableObject {
     func disconnect() {
         cancelPowerOn()
         stopTyping()
+        finishOpening()
+        currentPackage = nil
         connection?.close()
         connection = nil
         isConnected = false
@@ -205,6 +226,31 @@ final class AndroidTVRemote: ObservableObject {
         }
     }
 
+    /// Opens an app on the box and waits for the box to report it's in front.
+    func open(_ app: BoxApp) {
+        guard isConnected else { return }
+        stopTyping()
+        openFailed = nil
+        openID += 1
+        let id = openID
+        if currentPackage != app.package {
+            openingApp = app.name
+            openingPackage = app.package
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+                guard let self, self.openID == id, self.openingApp != nil else { return }
+                self.finishOpening(failed: app.name)
+            }
+        }
+        send { w in w.message(90) { l in l.string(1, app.link) } }   // remote_app_link_launch_request
+    }
+
+    private func finishOpening(failed name: String? = nil) {
+        openID += 1
+        openingApp = nil
+        openingPackage = nil
+        openFailed = name
+    }
+
     private func stopTyping() {
         typingID += 1
         if isTyping { isTyping = false }
@@ -241,7 +287,20 @@ final class AndroidTVRemote: ObservableObject {
         connection?.send(w.out)
     }
 
+    /// Reconnects if the box goes silent without closing the connection.
+    private func watchForSilence(on conn: FramedTLSConnection?) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak conn] in
+            guard let self, let conn, conn === self.connection, self.isConnected else { return }
+            if Date().timeIntervalSince(self.lastHeard) > Self.silenceLimit {
+                self.connect()
+            } else {
+                self.watchForSilence(on: conn)
+            }
+        }
+    }
+
     private func handle(_ m: ProtoMessage) {
+        lastHeard = Date()
         if m.has(1) {                                   // remote_configure
             send { w in
                 w.message(1) { c in
@@ -256,6 +315,7 @@ final class AndroidTVRemote: ObservableObject {
             }
         } else if m.has(2) {                            // remote_set_active
             send { w in w.message(2) { a in a.int(1, Self.features) } }
+            if !isConnected { watchForSilence(on: connection) }
             isConnected = true
             needsPairing = false
             status = "Connected"
@@ -266,6 +326,10 @@ final class AndroidTVRemote: ObservableObject {
             let value = ping.int(1) ?? 0
             send { w in w.message(9) { p in p.int(1, value) } }
         } else if let inject = m.message(20) {          // remote_ime_key_inject
+            if let package = inject.message(1)?.string(12) {
+                currentPackage = package
+                if package == openingPackage { finishOpening() }
+            }
             imeCounter = inject.message(1)?.int(1) ?? 0
             fieldCounter = inject.message(2)?.int(1) ?? 0
             hasImeCounter = imeCounter != 0
