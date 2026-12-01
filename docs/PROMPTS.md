@@ -631,6 +631,18 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → "v" removed; committed, then built and installed from that commit.
 
+> can you show me a full list of all outstanding items?
+
+> this is such wonderful changes today
+
+> I would like to tag this in Git as "v1.0.0" - I would like a ZSH shell function I can call to add a tag in Git and an alias to show all tags that exist for repo
+
+→ Tag created; `gtag` and `gtags` added to the user's zsh settings.
+
+> fix both and push the tag
+
+→ Changelog and app version set to 1.0.0.
+
 ---
 
 ## What worked about these prompts

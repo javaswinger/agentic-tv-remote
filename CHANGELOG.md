@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0 (2026-12-01)
+
 - Fixed a compile error in the hex-string parser used for pairing codes (`ClientIdentity.swift`)
 - Teal color scheme in light and dark mode, matching the icon
 - App icon (light, dark and tinted)

@@ -39,7 +39,7 @@ targets:
       path: TVRemote/Info.plist
       properties:
         CFBundleDisplayName: TV Remote
-        CFBundleShortVersionString: "0.1"
+        CFBundleShortVersionString: "1.0.0"
         CFBundleVersion: "1"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:

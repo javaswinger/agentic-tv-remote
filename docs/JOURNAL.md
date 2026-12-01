@@ -124,4 +124,6 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 
 - The version label confused the user: a build tested before check-in shows the previous commit with "+". Check-ins are now one commit, and a matching build is made from it when asked.
 
+- Tagged v1.0.0 (commit `03daae2`) and pushed it. The changelog heading and the app's version number were set to 1.0.0 in the commit after it.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
