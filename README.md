@@ -6,13 +6,13 @@ type on the iPhone keyboard or dictate, and the text lands on the TV.
 | Feature | How it works |
 |---|---|
 | Arrows / OK / Back / Home | Sent to the device highlighted in the segmented control at the top |
-| Open Netflix, Hulu, Prime, Apple TV or YouTube on the DirecTV box | App links over the Android TV remote protocol |
+| Open Netflix, Hulu, Prime, Apple TV or YouTube on the DirecTV box | App links over the Android TV remote protocol. **The TV must be on the DirecTV box's input** |
 | Find it: ratings, and where a movie or show streams | TMDB (titles, and services from JustWatch) and MDBList (scores), over the internet |
 | Search YouTube or Prime on the DirecTV box | A search link, with no keyboard. Netflix, Apple TV and Hulu don't accept one |
 | DirecTV's own search | Opens a new search and auto-types letters, numbers and spaces on DirecTV's on-screen keyboard |
 | Text in Samsung's built-in apps | Samsung WebSocket API (only works if that app uses Samsung's system keyboard) |
 | Volume / Mute | Samsung TV (falls back to the DirecTV box) |
-| On / Off | On wakes the DirecTV box (HDMI-CEC turns the TV on); Off turns off the TV, then sleeps the box |
+| On / Off | On wakes the TV directly (Wake-on-LAN) and wakes the box; Off turns off the TV, then sleeps the box |
 
 ## How this was built
 
@@ -48,7 +48,7 @@ Rooms and IPs can also be entered or changed in the app's Settings.
 1. Your phone must be on the same network as the TVs.
 2. **Samsung:** the first connection shows an "Allow?" prompt on the TV. Accept it, then tap Connect if it isn't connected yet.
    - The request **times out**, and the app then shows **Needs approval**. Be where you can see the TV, with its remote in hand, and tap **Connect** to ask again.
-   - If no prompt appears, open the TV's **Device Connection Manager** (Settings → Connection → External Device Manager): set **Access Notification** to **First Time Only**, and allow **iPhone Remote** in **Device List**.
+   - If no prompt appears, check the TV's device list (on the 2026 models: **Settings → All Settings → Connections → Device Connection Manager → Device List**) and allow **iPhone Remote**. Delete old or duplicate entries: three leftover ones there seemed to cause repeated prompts. Older models have an **Access Notification** setting (choose **First Time Only**); the 2026 models don't.
    - Each phone or simulator may need approval once per TV.
 3. **DirecTV:** tap Pair, switch the TV to the DirecTV box, tap Start, and enter the 6-character code from the TV.
    Every phone running a build with the same `client.p12` shares that pairing.
@@ -107,6 +107,10 @@ Use a new file name for each image. To include the phone frame, press **⇧⌘4*
 
 Wi-Fi switching, the Local Network permission and dictation. Connect the iPhone to the Mac, turn on **Settings → Privacy & Security → Developer Mode**, and run the app from Xcode. With a free Apple account it expires after 7 days there too.
 
+## Connection log
+
+**Settings → Connection log** lists what happened with the TV and box connections, newest first: attempts, approvals (new, same or changed, never the value), drops with error codes, which app the box has in front, and every automatic step. It keeps the last 500 events on the phone, with no addresses or keys. **Share** sends it as text. With the iPhone connected to the Mac, it can be read from the app's data (`Library/Application Support/connection-log.txt`).
+
 ## Find it
 
 Choose **Find it**, type or dictate a title, and tap Find. It needs two free keys in `Config/Local.xcconfig` (git-ignored), then `./scripts/setup.sh` and a new build:
@@ -139,7 +143,7 @@ Title data from [TMDB](https://www.themoviedb.org) and JustWatch, scores from [M
 
 ### 1. Samsung TVs: Tizen WebSocket remote API
 
-Samsung's unofficial-but-stable local API, also used by the SmartThings app's remote. Works on Tizen TVs from 2016 on.
+Samsung's unofficial-but-stable local API, also used by the SmartThings app's remote. This API has been available on Samsung Tizen TVs since 2016.
 Code: `TVRemote/Samsung/SamsungTV.swift`.
 
 | | |
@@ -148,7 +152,7 @@ Code: `TVRemote/Samsung/SamsungTV.swift`.
 | TLS | Self-signed certificate, which the app accepts for the TV's IP |
 | Port 8001 | Same API without TLS on older models. Also `http://<tv-ip>:8001/api/v2/` returns device info JSON (handy test: open it in Safari). The app uses it to notice that the TV has come on; `device.PowerState`, where present, separates on from standby |
 | Auth | First connection shows an **Allow / Deny** prompt on the TV. The TV then sends a token, which the app saves per TV and sends on every connect |
-| Manage allowed devices | TV Settings → Connection → External Device Manager → Device Connection Manager |
+| Manage allowed devices | 2026 models: Settings → All Settings → Connections → Device Connection Manager → Device List |
 
 Events received from the TV (JSON with an `event` field):
 
@@ -174,7 +178,9 @@ Text (only while a Samsung keyboard is open):
 ```
 
 Limits:
-- **Power on:** when the TV is off, its network is mostly off too. Wake-on-LAN would need Apple's multicast entitlement, so the app wakes the DirecTV box instead and lets **HDMI-CEC (Anynet+)** turn the TV on.
+- **Power on:** a TV that's off still answers on the network (it refuses connections), and a Wake-on-LAN packet sent straight to its address turns it on: no broadcast, so no special Apple entitlement. The wired living room TV reported "standby" after 4 s and "on" after 10 s; accepting connections took up to 20 s. The MAC address comes from `device.wifiMac` in the info page and is kept on the phone. Untested on Wi-Fi (the bedroom TV).
+- **Power on through the box** is the fallback: the box turns the TV on over HDMI-CEC only when it **wakes from sleep**. If the box is already awake, the app puts it to sleep for 4 s and wakes it. That worked when the box was awake and failed when it was asleep.
+- **Switching inputs:** the TV's `KEY_HDMI2` did nothing; `KEY_HDMI` opens the input switcher, which settles on the box. But every switch makes the box bring up DIRECTV's live TV over HDMI-CEC, at times anywhere from right away to 6+ s later, so opening an app after it was unreliable. The app no longer switches inputs.
 - **Apps with their own keyboards** (often Netflix and YouTube) never send `imeStart`, so text can't be sent to them this way. Use YouTube on the DirecTV box instead; Netflix on the box doesn't accept text either.
 
 ### 2. DirecTV Gemini / Gemini Air: Android TV Remote protocol v2
@@ -218,13 +224,17 @@ Commands the app sends:
 
 | App | Link | Package |
 |---|---|---|
-| Netflix | `nflx://www.netflix.com/search?q=` | `com.netflix.ninja` |
-| Hulu | `https://www.hulu.com/hub/home` | `com.hulu.livingroomplus` |
+| Netflix | `https://www.netflix.com/title` | `com.netflix.ninja` |
+| Hulu | `https://www.hulu.com/welcome`, then OK | `com.hulu.livingroomplus` |
 | Prime | `https://app.primevideo.com` | `com.amazon.amazonvideo.livingroom` |
 | Apple TV | `https://tv.apple.com` | `com.apple.atve.androidtv.appletv` |
 | YouTube | `https://www.youtube.com` | `com.google.android.youtube.tv` |
 
 Search links that work: `https://www.youtube.com/results?search_query=<words>` and `https://app.primevideo.com/search?phrase=<words>`. Apple TV dropped the words (`tv.apple.com/us/search?term=`, `tv.apple.com/search?q=`), and Hulu showed "There was an error playing this video" (`hulu.com/search?q=`).
+
+Netflix and Hulu show "There was an error playing this video" for most links (Netflix's `nflx://…/search?q=` and Hulu's `/hub/home` included). `netflix.com/title` opens Netflix cleanly; every Hulu link shows the error, and OK closes it and leaves Hulu's home screen, so the app presses OK 5 s after Hulu appears. `market://launch?id=…` and `intent:` links are rejected. Opening an app that's already in front does nothing, since a second link brought Hulu's error back and its OK then selected something.
+
+When the TV switches inputs or turns on, the box brings DIRECTV (`com.att.tv.openvideo`) to the front, sometimes showing only its pop-up (`com.android.systemui`). For 25 s after opening an app, the app reopens it if that happens (twice at most). From the screensaver (`com.glance.tv.directv`), on its way to sleep, the box ignores app links; Wake alone didn't help, Wake then Home did.
 
 Netflix opens from several links but ignores the title or search words in them. Didn't work: `https://www.hulu.com`, `hulu://`, `https://www.netflix.com/search?q=`. The Search key (84) opens Google's voice prompt, which takes no text.
 
@@ -281,12 +291,14 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 - [x] DIRECTV search: typing works at the default press delay
 - [x] Power: Off and On work in both rooms (reported by the user)
 - [x] App buttons open all five apps on the box (reported by the user)
-- [ ] App buttons when the TV is showing a Samsung app, or the box is off
+- [x] App buttons with the box asleep or on its screensaver, and with the TV off (On first) (reported by the user)
+- [ ] App buttons when the TV is on another input: not supported; switch the TV to the box first
+- [ ] Wake-on-LAN on a TV on Wi-Fi (bedroom)
 - [x] Find it: lookups checked in the simulator
-- [ ] Find it on the phone: opening apps from results, rating pages, dictation
+- [x] Find it on the phone: opening apps from results, rating pages, dictation, a foreign title (reported by the user)
 - [x] Search links: YouTube and Prime work; Netflix, Apple TV and Hulu don't (reported by the user)
 - [x] YouTube and Prime search from the phone, including spaces and corrected text (reported by the user)
-- [ ] Repeat Allow prompts: fixed in tests against a stand-in TV; not confirmed as the cause
+- [x] Repeat Allow prompts: stopped after deleting three old entries from the TV's device list
 - [ ] Play/Pause: which apps on the box respond to it? (It doesn't control apps running on the Samsung)
 - [x] Digits in DIRECTV search, with Send opening the search itself (reported by the user)
 - [ ] DIRECTV search: shorten the typing time; detect a search left on the numbers page

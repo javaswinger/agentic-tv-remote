@@ -42,7 +42,7 @@ struct FindView: View {
             .navigationTitle(words)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { CloseButton { dismiss() } }
             }
         }
         .task { if titles == nil { await load() } }

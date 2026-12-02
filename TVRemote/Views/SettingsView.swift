@@ -10,7 +10,7 @@ struct SettingsView: View {
             Form {
                 Group {
                     ForEach($store.rooms) { $room in
-                        Section(room.name.isEmpty ? "Room" : room.name) {
+                        Section {
                             TextField("Room name", text: $room.name)
                             LabeledContent("Samsung TV IP") {
                                 TextField("e.g. 192.168.1.20", text: $room.samsungHost)
@@ -24,11 +24,20 @@ struct SettingsView: View {
                                     .keyboardType(.numbersAndPunctuation)
                                     .autocorrectionDisabled()
                             }
-                            Button("Remove room", role: .destructive) {
+                        } header: {
+                            Text(room.name.isEmpty ? "Room" : room.name)
+                        } footer: {
+                            Button(role: .destructive) {
                                 let id = room.id
                                 store.rooms.removeAll { $0.id == id }
+                            } label: {
+                                Text("Remove Room").font(.body).singleLineButton().frame(maxWidth: .infinity)
                             }
-                            .singleLineButton()
+                            .buttonStyle(.borderedProminent)
+                            .tint(.red)
+                            .controlSize(.large)
+                            .padding(.top, 8)
+                            .padding(.bottom, 12)
                         }
                     }
 
@@ -71,8 +80,8 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    CloseButton { dismiss() }
                 }
             }
         }

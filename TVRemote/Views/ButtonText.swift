@@ -26,3 +26,16 @@ struct SoftButtonStyle<S: InsettableShape>: ButtonStyle {
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
+
+/// The standard close button for a sheet: the system ✕ on iOS 26 and later, "Done" before that.
+struct CloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            Button(role: .close, action: action)
+        } else {
+            Button("Done", action: action)
+        }
+    }
+}

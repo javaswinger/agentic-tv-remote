@@ -643,6 +643,84 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Changelog and app version set to 1.0.0.
 
+## 11. Turning on and switching inputs (2026-12-02)
+
+> fix both and push the tag
+
+> *[a tag command, pasted as text]*
+
+→ Version 1.0.0 in the changelog and app; tag moved to that commit.
+
+> can you provide the list of outstanding items as a task list for a GitHub issue so I can just check them off as they get done
+
+> currently I am wondering why I even need SamsungTV app since everything works thru DirecTV and with MDB searches I don't need that in SamsungTV any more - less is always better
+
+> test volume and off
+
+> when I opened the TV Remote app, and tried to connect to SamsungTV it prompted for approval - once I accepted it with physical remote, I was able to change the volume and turn TV on/off - I like those features so I guess leave the SamsungTV in the app
+
+→ The Samsung connection stays.
+
+> I cannot find any Connection Settings on the Samsung TV menu
+
+> It is not in "Privacy Center" as I checked every item in that section [...] I found the device list under Settings > All Settings > General & Privacy > Connections and there were 3 iPhones so I deleted them all [...] Why do you think these are 2016 models as I just bought both TVs
+
+> I was prompted twice to Allow
+
+> I have only been testing Living Room - two prompts on one TV seconds apart and I responsed allowed them both [...] no prompts
+
+> all the log
+
+→ Connection log in Settings.
+
+> I am working on the items under "Test on the phone" *[six results: Apple TV reminder, Prime hidden behind a Samsung screen, rating links, dictation, a foreign title, Netflix and Hulu errors]*
+
+> ready / No / No - still on Samsung TV home screen / go / try it again as I was doing something else / No / that worked / it moved and then a timeout occurred and it went back the DirecTV
+
+> it is here instead: Settings > All Settings > Connections > Device Connect Manager > Device List
+
+> Access Notification is not there / I deleted "TV Remote test (Mac)" / Netflix opened on the home screen / no that results in "Oops..." message / I would have to see it again - I am on Sunsung TV home page / I am on DirecTV home page ready / When i click OK I am un Hulu on the Hulu home page
+
+→ New Netflix link; Hulu opened then OK; the TV switched before opening.
+
+> 1. worked 2. "Oops" and when OK I am at Hulu home page 3. Netflix icon opens DirecTV but I am in the first show highlighted in DirecTV channels instead of in Netflix [...] if I tap Apple TV it works but if I tap it again I go Live TV and that is the same for all app icons
+
+> 1. worked 2. Apple TV first time in Live TV, 2nd time in Apple TV 3. with TV off, tapping on Netflix showed error [...] orange text on light teal is not the besr - try dark red text instead for errors [...] How do I shared the connection log since it is on my iPhone and I am using my Mac with my iPhone connected by USB
+
+> btw: using a rounded "Done" with text underlined is not standard iOS practice - it should be more like: *[SwiftUI code with Button(role: .close)]*
+
+> In the connection log dialog - change Clear to be a red button that spans the bottom and is always visible using standard SwiftUI: *[SwiftUI code]*
+
+> if SamsungTV is orange and DirectTV green but TV is physically off how do I turn on the TV using TV Remote all? [...] I would make each "Remove room" the same as "Clear Log" change
+
+> btw: tapping "ON" button when DirecTV is green and TV is off does not work
+
+> TV is off
+
+→ Waking the box from sleep turned the TV on.
+
+> same thing right now DirecTV is green so I select it and tab "ON" but TV does not turn on [...] What remains for me to test?
+
+> same thing is still happening as every other app icon tap opens the app but the alternating tab show Live TV on DirecTV [...] read the log
+
+> ready
+
+→ Wake-on-LAN turned the TV on.
+
+> 1. only outstanding issue is the Hulu app icon causes the "Oops" message every time but somehow it is in a weird mode now [...]
+
+> Hulu is still a blank window - how do I fix that on DirecTV? / I forced Hulu to quit and opened it with DirecTV remote to make sure it was working
+
+> I see what is happening now - the delay between be tapping the Hulu button in TV Remote and when Hulu appears is over a minute [...]
+
+> 1. I was on Sansung TV home and tapped Hulu and wanted minutes and nothing happened [...] read the log / 1. Hulu never appeared - read the log / now the text flashes that it is opening the app but nothing happens and message disappears / read the log
+
+> read the log - it is still not working - I am ready to give up and move on
+
+> I think the rule in order to use apps from TV Remote is to set home to DirecTV - so let's go with what you proposed
+
+→ Input switching removed; everything that worked kept; committed and pushed.
+
 ---
 
 ## What worked about these prompts

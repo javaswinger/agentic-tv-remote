@@ -126,4 +126,15 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 
 - Tagged v1.0.0 (commit `03daae2`) and pushed it. The changelog heading and the app's version number were set to 1.0.0 in the commit after it.
 
+## 2026-12-02: Turning on, switching inputs, and knowing when to stop
+
+- The user cleared three old "iPhone Remote" entries from the TV's device list; the repeat approval prompts stopped. Two prompts seconds apart remained unexplained, so a connection log went into Settings. It explained every later problem.
+- Find it on the phone: dictation, a foreign title and the rating links worked. App icons from results showed the gaps: Netflix and Hulu showed "There was an error playing this video", nothing turned the TV on, and the TV on a Samsung screen hid everything.
+- Tested from the Mac: `netflix.com/title` opens Netflix cleanly; every Hulu link shows the error, but OK closes it. The box ignored Wake and Home as input switches; the TV's `KEY_HDMI` worked, `KEY_HDMI2` didn't.
+- Wake-on-LAN, ruled out on day one because of Apple's multicast entitlement, works when sent straight to the TV's address. The box's own way of turning the TV on worked only sometimes.
+- Switching inputs failed in a way the log made plain: each switch makes the box bring up DIRECTV's live TV, sometimes at once, sometimes 6 s later, sometimes as only a pop-up. Claude tried pressing HDMI once, remembering the input across launches, waiting for the takeover, and reopening the app. Each fixed one case and broke another; one version opened every app out of sight.
+- Claude's own bugs found by the log: a fallback that slept the box while the TV was starting, an extra OK that left Hulu blank (the user force-stopped Hulu), stale reopens, and an app link sent to a box that was still waking.
+- The user called it: "I am ready to give up and move on." The rule is now that the TV stays on the DirecTV input for app icons; the app doesn't switch inputs.
+- Design requests from the user: dark red error text, the system close button, and full-width red buttons for Clear Log and Remove Room.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

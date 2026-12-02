@@ -49,9 +49,18 @@ final class AndroidTVRemote: ObservableObject {
 
     /// Whether the box says it's on (nil = it hasn't told us).
     private var isOn: Bool?
+    /// The box said it's asleep (it ignores app links then).
+    var isAsleep: Bool { isOn == false }
     /// Connection attempts left for a pending power-on (0 = none pending).
     private var powerOnAttempts = 0
     private var powerOnID = 0
+    private var cycleIfAwake = false
+    private var pendingOpen: (app: BoxApp, link: String?)?
+    private var waitingToOpen = false
+    /// On is running for an app that was tapped; shown as "Turning on…".
+    @Published private(set) var isTurningOn = false
+    /// True while On is still pressing keys; apps are opened after it finishes.
+    private(set) var isWaking = false
     private var typingID = 0
     private var currentPackage: String?
     private var lastHeard = Date()
@@ -59,6 +68,21 @@ final class AndroidTVRemote: ObservableObject {
     private static let silenceLimit: TimeInterval = 15
     private var openingPackage: String?
     private var openID = 0
+    private var connectedAt: Date?
+    /// Changes with every open or button press, so a pending OK or re-open from earlier is dropped.
+    private var actionID = 0
+    /// When the TV switches to the box (HDMI key or turning on), the box tells DIRECTV over
+    /// HDMI-CEC and it takes over a few seconds later. Until then, the app opens its app again.
+    private var reopen: (app: BoxApp, link: String?, until: Date, triesLeft: Int, id: Int)?
+    private static let directvPackage = "com.att.tv.openvideo"
+    private static let systemUIPackage = "com.android.systemui"
+    private static let screensaverPackage = "com.glance.tv.directv"
+
+    /// The box is showing its screensaver: nobody has used it for a while, and it can ignore
+    /// app links until it's woken.
+    var isIdle: Bool { currentPackage == Self.screensaverPackage }
+    /// Seconds after the app appears before pressing OK (see BoxApp.pressOKAfterOpening).
+    private static let okDelay: TimeInterval = 5
 
     /// PING | KEY | IME | POWER | VOLUME | APP_LINK
     private static let features = 1 | 2 | 4 | 32 | 64 | 512
@@ -140,8 +164,13 @@ final class AndroidTVRemote: ObservableObject {
     // MARK: - Power
 
     /// Wakes the box. Always reconnects first: a session from before it slept may be dead.
-    func powerOn() {
-        log("power on")
+    /// - Parameter tvIsOff: the TV can't be reached. If the box is already awake, waking it does
+    ///   nothing for the TV, so it's put to sleep briefly: waking from sleep makes the TV come on.
+    func powerOn(tvIsOff: Bool = false) {
+        actionID += 1
+        reopen = nil   // a new request: stop watching for the last app
+        cycleIfAwake = tvIsOff
+        log("power on\(tvIsOff ? " (TV is off)" : "")")
         powerOnID += 1
         powerOnAttempts = 4
         connect()
@@ -154,6 +183,9 @@ final class AndroidTVRemote: ObservableObject {
     }
 
     func cancelPowerOn() {
+        reopen = nil
+        pendingOpen = nil
+        isWaking = false
         powerOnID += 1
         powerOnAttempts = 0
     }
@@ -175,27 +207,47 @@ final class AndroidTVRemote: ObservableObject {
     private func wake() {
         powerOnAttempts = 0
         let id = powerOnID
+        isWaking = true
         // Let the box report whether it's on before pressing anything.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
-            guard let self, self.powerOnID == id else { return }
+            guard let self, self.powerOnID == id else { return self?.endWaking() ?? () }
             let wasOff = self.isOn == false
-            self.sendKey(KeyCode.wakeUp)
-            guard wasOff else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-                guard let self, self.powerOnID == id else { return }
-                // POWER is a toggle, so only use it if the box still says it's off.
-                if self.isOn == false { self.sendKey(KeyCode.power) }
+            if self.cycleIfAwake {
+                // Waking from sleep is what turns the TV on; this sequence did it reliably,
+                // whether the box was awake or asleep (sleep does nothing to a sleeping box).
+                self.log("TV is off: sleep, then wake, to turn the TV on")
+                self.press(KeyCode.sleep)
+                self.after(4, id) { self.press(KeyCode.wakeUp) }
+                self.after(7, id) { self.press(KeyCode.home) }
+                self.after(7.5, id) { self.endWaking() }
+                return
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
-                guard let self, self.powerOnID == id else { return }
-                self.sendKey(KeyCode.home)   // a key press prompts CEC to turn on the TV
-            }
+            self.press(KeyCode.wakeUp)
+            guard wasOff else { return self.endWaking() }
+            // POWER is a toggle, so only use it if the box still says it's off.
+            self.after(2, id) { if self.isOn == false { self.press(KeyCode.power) } }
+            self.after(4, id) { self.press(KeyCode.home) }   // a key press prompts CEC to turn on the TV
+            self.after(4.5, id) { self.endWaking() }
         }
+    }
+
+    private func after(_ seconds: TimeInterval, _ id: Int, _ action: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self else { return }
+            guard self.powerOnID == id else { return self.endWaking() }
+            action()
+        }
+    }
+
+    private func endWaking() {
+        isWaking = false
     }
 
     /// A single press. Stops any typing in progress, whose presses would now land in the wrong place.
     func sendKey(_ code: Int) {
         stopTyping()
+        actionID += 1
+        reopen = nil
         press(code)
     }
 
@@ -235,6 +287,17 @@ final class AndroidTVRemote: ObservableObject {
     /// Opens an app on the box and waits for the box to report it's in front.
     func open(_ app: BoxApp, link: String? = nil) {
         guard isConnected else { return }
+        if link == nil, currentPackage == app.package {
+            // Already open. A second link can bring up Hulu's error again, and its OK would
+            // then select whatever is highlighted.
+            return log("\(app.name) is already open")
+        }
+        actionID += 1
+        reopen = (app, link, Date().addingTimeInterval(25), 2, actionID)
+        start(app, link: link)
+    }
+
+    private func start(_ app: BoxApp, link: String?) {
         stopTyping()
         openFailed = nil
         openID += 1
@@ -247,8 +310,123 @@ final class AndroidTVRemote: ObservableObject {
                 self.finishOpening(failed: app.name)
             }
         }
+        if app.pressOKAfterOpening { pressOK(in: app, action: actionID) }
         log("open \(app.name)\(link == nil ? "" : " with a search")\(currentPackage == app.package ? " (already in front)" : "")")
-        send { w in w.message(90) { l in l.string(1, link ?? app.link) } }   // remote_app_link_launch_request
+        let sendLink: () -> Void = { [weak self] in
+            self?.send { w in w.message(90) { l in l.string(1, link ?? app.link) } }   // remote_app_link_launch_request
+        }
+        if isIdle || isAsleep {
+            // The screensaver is the box on its way to sleep: Wake alone didn't bring it back, and
+            // it ignored app links. Home did, so press both and wait for the screensaver to go.
+            log("\(isIdle ? "screensaver showing" : "box asleep"): Wake and Home first")
+            press(KeyCode.wakeUp)
+            let action = actionID
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+                guard let self, self.actionID == action else { return }
+                self.press(KeyCode.home)
+                self.whenAwake(action: action, waited: 0, then: sendLink)
+            }
+        } else {
+            sendLink()
+        }
+    }
+
+    /// Once the app is in front, presses OK to close its error message.
+    private func pressOK(in app: BoxApp, action: Int, waited: TimeInterval = 0) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.actionID == action, waited < 15 else { return }
+            if self.currentPackage == app.package, self.openingPackage == nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.okDelay) { [weak self] in
+                    guard let self, self.actionID == action, self.currentPackage == app.package, !self.isTyping else { return }
+                    self.log("OK to close \(app.name)'s message")
+                    self.press(KeyCode.center)
+                }
+            } else {
+                self.pressOK(in: app, action: action, waited: waited + 0.5)
+            }
+        }
+    }
+
+    /// Runs `then` once the box is awake and off its screensaver (up to 10 s).
+    private func whenAwake(action: Int, waited: TimeInterval, then: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.actionID == action else { return }
+            if !self.isIdle, !self.isAsleep {
+                // Let the home screen settle, so it doesn't replace the app we open.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    guard self?.actionID == action else { return }
+                    then()
+                }
+            } else if waited < 10 {
+                self.whenAwake(action: action, waited: waited + 0.5, then: then)
+            } else {
+                self.log("box still idle after Wake and Home; opening anyway")
+                then()
+            }
+        }
+    }
+
+    /// DIRECTV came to the front soon after we opened an app: open it again.
+    private func reopenIfTakenOver(_ package: String) {
+        guard let r = reopen, r.id == actionID else { return }
+        guard Date() < r.until else {
+            reopen = nil
+            return
+        }
+        if package == Self.systemUIPackage {
+            // Sometimes the takeover shows only as the box's own pop-up. Act if nothing replaces it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                guard let self, self.currentPackage == Self.systemUIPackage else { return }
+                self.reopenIfTakenOver(Self.directvPackage)
+            }
+            return
+        }
+        guard package == Self.directvPackage else { return }
+        guard r.triesLeft > 0 else {
+            log("DIRECTV took over again; leaving it")
+            reopen = nil
+            return
+        }
+        reopen = (r.app, r.link, r.until, r.triesLeft - 1, r.id)
+        log("DIRECTV took over; opening \(r.app.name) again")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, self.reopen?.id == r.id, self.isConnected else { return }
+            self.start(r.app, link: r.link)
+        }
+    }
+
+    /// Opens the app once On has finished. A later call replaces the app (the last tap wins).
+    func openWhenReady(_ app: BoxApp, link: String? = nil) {
+        pendingOpen = (app, link)
+        isTurningOn = true
+        guard !waitingToOpen else { return log("turning on already; will open \(app.name) instead") }
+        waitingToOpen = true
+        waitToOpen(waited: 0)
+    }
+
+    private func waitToOpen(waited: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, let pending = self.pendingOpen else {
+                self?.waitingToOpen = false
+                self?.isTurningOn = false
+                return
+            }
+            if self.isConnected, !self.isWaking, !self.isAsleep,
+               let since = self.connectedAt, Date().timeIntervalSince(since) >= 3 {
+                self.waitingToOpen = false
+                self.isTurningOn = false
+                self.pendingOpen = nil
+                self.open(pending.app, link: pending.link)
+            } else if waited < 30 {
+                self.waitToOpen(waited: waited + 0.5)
+            } else {
+                self.log("gave up waiting to open \(pending.app.name)")
+                self.waitingToOpen = false
+                self.isTurningOn = false
+                self.pendingOpen = nil
+                self.openFailed = pending.app.name
+            }
+        }
     }
 
     private func finishOpening(failed name: String? = nil) {
@@ -301,7 +479,10 @@ final class AndroidTVRemote: ObservableObject {
             }
         } else if m.has(2) {                            // remote_set_active
             send { w in w.message(2) { a in a.int(1, Self.features) } }
-            if !isConnected { watchForSilence(on: connection) }
+            if !isConnected {
+                watchForSilence(on: connection)
+                connectedAt = Date()
+            }
             isConnected = true
             needsPairing = false
             status = "Connected"
@@ -316,6 +497,7 @@ final class AndroidTVRemote: ObservableObject {
             if let package = inject.message(1)?.string(12) {
                 if package != currentPackage { log("in front: \(package)") }
                 currentPackage = package
+                reopenIfTakenOver(package)
                 if package == openingPackage { finishOpening() }
             }
         } else if m.has(3) {                            // remote_error

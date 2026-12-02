@@ -266,7 +266,7 @@ struct RemoteView: View {
                     Button {
                         haptic()
                         note = nil
-                        box.open(app)
+                        openOnTV(app)
                     } label: {
                         AppIcon(app: app)
                             .frame(maxWidth: 72)
@@ -281,11 +281,13 @@ struct RemoteView: View {
             .disabled(!box.isConnected)
             .opacity(box.isConnected ? 1 : 0.5)
 
-            if let name = box.openingApp {
+            if box.isTurningOn {
+                Text("Turning on…").font(.footnote).foregroundStyle(.secondary)
+            } else if let name = box.openingApp {
                 Text("Opening \(name)…").font(.footnote).foregroundStyle(.secondary)
             } else if let name = box.openFailed {
                 Text("\(name) didn't open. Check that the box is on, then try again.")
-                    .font(.footnote).foregroundStyle(.orange)
+                    .font(.footnote).foregroundStyle(Color("ErrorText"))
             }
         }
     }
@@ -294,8 +296,7 @@ struct RemoteView: View {
         HStack {
             Button {
                 haptic()
-                box.powerOn()         // HDMI-CEC turns the TV on too
-                tv.connectWhenOn()    // keep trying while the TV starts up
+                turnOn()
             } label: {
                 Label("On", systemImage: "power").singleLineButton().frame(maxWidth: .infinity)
             }
@@ -358,7 +359,7 @@ struct RemoteView: View {
                 Text(reminder).font(.footnote.weight(.semibold))
             }
             if let note {
-                Text(note).font(.footnote).foregroundStyle(.orange)
+                Text(note).font(.footnote).foregroundStyle(Color("ErrorText"))
             }
         }
         .padding()
@@ -468,6 +469,51 @@ struct RemoteView: View {
 
     // MARK: - Actions
 
+    /// Opens an app on the box and makes sure the TV shows it. If the box is asleep or the TV isn't
+    /// connected (usually because it's off), On runs first; the TV then follows the box on (HDMI-CEC).
+    private func openOnTV(_ app: BoxApp, link: String? = nil) {
+        if tv.isConnected, !box.isAsleep {
+            // The TV must already be on the DirecTV box's input. Switching it from here (the TV's
+            // HDMI key) made DIRECTV take over at unpredictable times, so the app doesn't.
+            box.open(app, link: link)
+        } else if box.isTurningOn {
+            box.openWhenReady(app, link: link)   // already turning on: just change the app
+        } else {
+            ConnectionLog.add("\(box.isAsleep ? "Box asleep" : "TV not connected"): turning on before opening \(app.name)")
+            turnOn()
+            box.openWhenReady(app, link: link)
+        }
+    }
+
+    /// On: wakes the TV directly (Wake-on-LAN) when its address is known, and the box. Otherwise,
+    /// or if the TV hasn't answered after 20 s, uses the box: waking it from sleep turns the TV
+    /// on over HDMI-CEC (less reliable).
+    private func turnOn() {
+        let tvIsOff = !tv.isConnected
+        if tvIsOff, tv.wakeOnLAN() {
+            box.powerOn()
+            tv.connectWhenOn()
+            let started = Date()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+                // Skip it if the TV has answered at all: it's starting (it can take 20 s), and
+                // putting the box to sleep would close the app that was just opened.
+                guard !tv.isConnected, tv.lastAnswered < started else { return }
+                Task {
+                    if await tv.answers() {
+                        ConnectionLog.add("TV is waking up: no need to go through the box")
+                        return
+                    }
+                    guard !tv.isConnected, tv.lastAnswered < started else { return }
+                    ConnectionLog.add("TV still off after Wake-on-LAN: trying through the box")
+                    box.powerOn(tvIsOff: true)
+                }
+            }
+        } else {
+            box.powerOn(tvIsOff: tvIsOff)
+            tv.connectWhenOn()
+        }
+    }
+
     private func connectAll() {
         tv.connectIfNeeded()
         box.connectIfNeeded()
@@ -476,7 +522,8 @@ struct RemoteView: View {
     private func nav(_ key: NavKey) {
         switch target {
         case .directv: box.sendKey(key.android)
-        case .tv: tv.sendKey(key.samsung)
+        case .tv:
+            tv.sendKey(key.samsung)
         }
     }
 
@@ -486,10 +533,10 @@ struct RemoteView: View {
     private func openFound(_ app: BoxApp, _ title: FoundTitle) {
         showFind = false
         switch app.package {
-        case BoxApp.youTube.package: box.open(app, link: BoxApp.youTubeSearchLink(title.name))
-        case BoxApp.prime.package: box.open(app, link: BoxApp.primeSearchLink(title.name))
+        case BoxApp.youTube.package: openOnTV(app, link: BoxApp.youTubeSearchLink(title.name))
+        case BoxApp.prime.package: openOnTV(app, link: BoxApp.primeSearchLink(title.name))
         default:
-            box.open(app)
+            openOnTV(app)
             reminder = "Search \(app.name) for \u{201C}\(title.name)\u{201D}"
         }
     }
@@ -517,9 +564,9 @@ struct RemoteView: View {
         case .find:
             break   // handled above
         case .youTube:
-            box.open(.youTube, link: BoxApp.youTubeSearchLink(value))
+            openOnTV(.youTube, link: BoxApp.youTubeSearchLink(value))
         case .prime:
-            box.open(.prime, link: BoxApp.primeSearchLink(value))
+            openOnTV(.prime, link: BoxApp.primeSearchLink(value))
         case .directv:
             var keyboard = DirecTVKeyboard()   // Send always starts a new, empty search
             let plan = keyboard.plan(value)

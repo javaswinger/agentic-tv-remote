@@ -20,11 +20,23 @@ struct ConnectionLogView: View {
         .background(Color("AppBackground").ignoresSafeArea())
         .navigationTitle("Connection Log")
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            Button(role: .destructive) {
+                log.clear()
+            } label: {
+                Text("Clear Log").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
+            .controlSize(.large)
+            .disabled(log.entries.isEmpty)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(Color("AppBackground"))
+        }
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
+            ToolbarItem(placement: .primaryAction) {
                 ShareLink(item: log.text) { Label("Share", systemImage: "square.and.arrow.up") }
-                    .disabled(log.entries.isEmpty)
-                Button("Clear", role: .destructive) { log.clear() }
                     .disabled(log.entries.isEmpty)
             }
         }

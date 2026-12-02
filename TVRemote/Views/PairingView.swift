@@ -56,7 +56,7 @@ struct PairingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
+                    CloseButton {
                         pairing.cancel()
                         dismiss()
                     }

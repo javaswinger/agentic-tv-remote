@@ -17,7 +17,8 @@ Read `README.md` → "How it talks to each device" before touching protocol code
 
 - Streaming apps run on the **DirecTV box** (typing works there). The Samsung handles menus, volume and power off.
 - DIRECTV search = `DirecTVKeyboard` plans arrow and OK presses.
-- Power On = wake the box (key 224); HDMI-CEC/Anynet+ turns the TV on. No Wake-on-LAN (needs Apple's multicast entitlement).
+- Power On = Wake-on-LAN straight to the TV (unicast, no entitlement needed) plus waking the box; the box's HDMI-CEC is the fallback. App icons need the TV on the box's input: switching inputs from the app made DIRECTV take over unpredictably.
+- Diagnose with the connection log (README → Connection log) before changing connection code.
 - One bundled client certificate → all phones with the same build share the DirecTV pairing.
 - The phone must be on the same network/subnet as the devices; the app connects by saved IP, not discovery.
 

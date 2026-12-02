@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 /// Samsung Tizen TV remote over the local WebSocket API (wss://TV:8002).
 /// The first connection shows an "Allow?" prompt on the TV; the token it returns is saved.
@@ -7,6 +8,8 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         didSet { if status != oldValue { log("status: \(status)") } }
     }
     @Published var isConnected = false
+    /// When the TV last accepted a connection: it was on, or nearly.
+    private(set) var lastAnswered = Date.distantPast
     /// True while a Samsung app has its on-screen keyboard open.
     @Published var imeActive = false
 
@@ -53,6 +56,9 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         return Date().timeIntervalSince(openedAt) >= 3
     }
     private static let approvalMessage = "Tap Connect, then choose Allow on the TV"
+    private var macKey: String { "samsungMac.\(host)" }
+    /// Known once the TV has been reached while on; needed for Wake-on-LAN.
+    var canWake: Bool { UserDefaults.standard.string(forKey: macKey) != nil }
     private var tokenKey: String { "samsungToken.\(host)" }
 
     init(host: String) {
@@ -160,6 +166,47 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     }
 
     /// Connects if the TV has come on by itself. Leaves the status alone until the TV answers.
+    /// Reads the TV's network (MAC) address from its info page and keeps it on this phone.
+    @MainActor private func saveMAC() async {
+        guard let url = URL(string: "http://\(host):8001/api/v2/"),
+              let (data, _) = try? await Self.probeSession.data(from: url),
+              let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let mac = (info["device"] as? [String: Any])?["wifiMac"] as? String,
+              Self.macBytes(mac) != nil else { return }
+        UserDefaults.standard.set(mac, forKey: macKey)
+        log("saved its network address for Wake-on-LAN")
+    }
+
+    private static func macBytes(_ mac: String) -> [UInt8]? {
+        let parts = mac.split(whereSeparator: { $0 == ":" || $0 == "-" }).compactMap { UInt8($0, radix: 16) }
+        return parts.count == 6 ? parts : nil
+    }
+
+    /// Wake-on-LAN, sent straight to the TV's address (no broadcast). Worked on a wired TV that was
+    /// off: "standby" after 4 s, "on" after 10 s. Returns false if the address isn't known yet.
+    @discardableResult
+    func wakeOnLAN() -> Bool {
+        guard !host.isEmpty, let mac = UserDefaults.standard.string(forKey: macKey).flatMap(Self.macBytes),
+              let port = NWEndpoint.Port(rawValue: 9) else { return false }
+        let packet = Data([UInt8](repeating: 0xFF, count: 6) + Array([[UInt8]](repeating: mac, count: 16).joined()))
+        let conn = NWConnection(host: NWEndpoint.Host(host), port: port, using: .udp)
+        conn.start(queue: .main)
+        for i in 0..<3 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 * Double(i)) {
+                conn.send(content: packet, completion: .contentProcessed { _ in })
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { conn.cancel() }
+        log("Wake-on-LAN sent")
+        return true
+    }
+
+    /// Whether the TV answers at all, even in standby (it does while waking up).
+    @MainActor func answers() async -> Bool {
+        guard let url = URL(string: "http://\(host):8001/api/v2/") else { return false }
+        return (try? await Self.probeSession.data(from: url)) != nil
+    }
+
     @MainActor func quietCheck() async {
         guard canQuietCheck, let url = URL(string: "http://\(host):8001/api/v2/"),
               let (data, _) = try? await Self.probeSession.data(from: url) else { return }
@@ -300,6 +347,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
             needsApproval = false
             attemptsLeft = 0
             status = "Connected"
+            if !canWake { Task { await saveMAC() } }
         case "ms.channel.unauthorized":
             log("event: unauthorized (TV said no)")
             askForApproval("TV said no. Allow \"iPhone Remote\" in the TV's Device Connection Manager")
@@ -320,6 +368,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         guard webSocketTask === socket, !isConnected else { return }
         socketOpened = true
         openedAt = Date()
+        lastAnswered = Date()
         log("accepted the connection")
         status = "Connecting… (allow it on the TV if asked)"
     }
