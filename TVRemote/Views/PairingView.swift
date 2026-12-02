@@ -13,7 +13,7 @@ struct PairingView: View {
             Form {
                 Group {
                     Section {
-                        Text("Switch the TV to the DirecTV box, then tap Start. A 6-character code will appear on the TV.")
+                        Text("Switch the TV to the DirecTV box, then tap Start pairing. A 6-character code will appear on the TV.")
                     }
                     Section {
                         switch pairing.phase {
@@ -44,7 +44,7 @@ struct PairingView: View {
                     }
                     if let error = pairing.errorMessage {
                         Section {
-                            Text(error).foregroundStyle(.red)
+                            Text(error).foregroundStyle(Color("ErrorText"))
                         }
                     }
                 }

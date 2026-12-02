@@ -721,6 +721,22 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Input switching removed; everything that worked kept; committed and pushed.
 
+> I am not sure which is these still need attention: *[link to the GitHub issue]*
+
+> what do these two mean? - Pairing screen in the teal colors - Why Samsung text failed the first time
+
+> do this: Recommendation: I'll take a simulator screenshot of the pairing screen in light and dark mode, without touching your boxes. If it looks right to you, check it off.
+
+> btw: I need more details on all of the items under: - Known limits - Possible improvements
+
+> pairing looks great
+
+> fix the two issues you found first
+
+> fix the pairing text - comnmit it
+
+→ Pairing screen error color and wording fixed; committed.
+
 ---
 
 ## What worked about these prompts

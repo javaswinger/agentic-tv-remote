@@ -89,7 +89,7 @@ final class AndroidTVPairing: ObservableObject {
     private func handle(_ m: ProtoMessage) {
         let status = m.int(2) ?? 200
         guard status == 200 else {
-            errorMessage = status == 402 ? "Wrong code. Tap Start to try again."
+            errorMessage = status == 402 ? "Wrong code. Tap Start pairing to try again."
                                          : "The DirecTV box returned error \(status)."
             phase = .idle
             connection?.close()
