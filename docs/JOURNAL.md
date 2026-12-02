@@ -137,4 +137,10 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - The user called it: "I am ready to give up and move on." The rule is now that the TV stays on the DirecTV input for app icons; the app doesn't switch inputs.
 - Design requests from the user: dark red error text, the system close button, and full-width red buttons for Clear Log and Remove Room.
 
+- The issue list was rewritten without done items, with details on every limit and improvement. The pairing screen was checked in screenshots and two small fixes made (dark red errors, "Start pairing").
+- Tests: the user asked whether unit and integration tests could run in Swift in the Simulator without a TV. They can: 19 unit tests (including every 2-character DIRECTV search against a model of its keyboard) and 18 integration tests against a stand-in box and TV that behave as the connection log showed. The app connects to nothing while tests run, since the real rooms are built in.
+- Claude broke the app on purpose three times; each time the right tests failed. But the integration tests were flaky (a different one failed in 3 of 8 runs): earlier tests' connections reached the next test's stand-in, the speed-up setting leaked between tests, and at 10× speed the 8-second connection timeout became 0.8 s. A run of ten looked hung to the user (each run takes about a minute).
+- Coverage: about 28% of the app overall. The connection and keyboard logic is mostly covered; the screens aren't.
+- New rule: `scripts/test.sh` must pass before every install and check-in.
+
 **Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.

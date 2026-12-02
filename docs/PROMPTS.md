@@ -737,6 +737,30 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Pairing screen error color and wording fixed; committed.
 
+> update the issue - can remove checked items
+
+> I push the changes - same code exists on my iPhone?
+
+> install it
+
+> how about unit testing and integration testing? can those be done in Swift and using Simulator without accessing an actual TV?
+
+> add both
+
+→ 37 tests: unit tests and integration tests against a stand-in box and TV.
+
+> btw: is there a code coverage report related to unit tests?
+
+> running 30 minutes seems to be hung? or each set of unit tests take 3 minutes to run?
+
+→ Not hung: ten runs of about a minute each. Flaky tests fixed.
+
+> please do those 3 things
+
+> check it in
+
+→ Test script, testing rule and README section; committed and pushed.
+
 ---
 
 ## What worked about these prompts

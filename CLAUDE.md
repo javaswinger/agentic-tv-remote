@@ -25,6 +25,7 @@ Read `README.md` → "How it talks to each device" before touching protocol code
 ## Working rules
 
 - Build: `./scripts/setup.sh` (XcodeGen), then `xcodebuild -project TVRemote.xcodeproj -scheme TVRemote -destination 'generic/platform=iOS' build`.
+- **Test before every install and check-in:** `./scripts/test.sh` (unit and integration tests in the Simulator, about a minute, with a coverage summary). All must pass. Fix a flaky test rather than rerunning it. New connection behavior confirmed on the real TV or box gets an integration test in `TVRemoteTests/` (stand-ins: `MockBox`, `MockTV`).
 - Keep the README protocol section, `CHANGELOG.md` and README "Status and open questions" up to date with each change.
 - **Journal:** at the end of every session, append an entry to `docs/JOURNAL.md` (date, what we tried, what failed, what changed, decisions). It's source material for an article about building this with Claude, so record failures and surprises honestly, not just wins. Keep it free of IPs and model numbers.
 - **Prompts:** at the end of every session, also append that session's prompts to `docs/PROMPTS.md` (quoted as typed, private details in `[brackets]`), each with a one-line result. Same format as Phase 1.

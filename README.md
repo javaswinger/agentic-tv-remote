@@ -67,6 +67,24 @@ A paid Apple Developer account with TestFlight avoids these steps.
 
 Seen more than once. The first time, Verify failed three times on home Wi-Fi, then worked right away on cellular. Later, tapping the app and toggling Wi-Fi stopped helping, but the steps above worked. A Mac on the same network could reach Apple's server (`ppq.apple.com`), and the app's signature and profile were valid, so the problem was somewhere in the phone's Wi-Fi connection. The exact cause is unknown.
 
+## Tests
+
+```bash
+./scripts/test.sh            # or: ./scripts/test.sh "iPhone 17"
+```
+
+Runs in the iOS Simulator in about a minute (about 20 s of tests, the rest is building) and prints a coverage summary. In Xcode: **Product > Test** (⌘U); coverage is under the Report navigator (⌘9) → the test run → **Coverage**.
+
+**No real devices are touched.** While tests run, the app shows "Running tests" instead of connecting to your rooms, and the integration tests talk to stand-ins on the Simulator itself.
+
+| Kind | Covers | Where |
+|---|---|---|
+| Unit | DIRECTV keyboard key plans (every 2-character combination, against a model of the keyboard), protobuf messages, app and search links, Find it scores and counts, room selection | `TVRemoteTests/*Tests.swift` |
+| Integration, box | Connecting, reconnecting after silence, opening apps, "already open", Hulu's single OK, reopening after DIRECTV takes over, rejected links, the screensaver, On with the TV off, several taps while turning on | `BoxIntegrationTests` with `MockBox` |
+| Integration, TV | Approval saved; no automatic retries after a timed-out or refused Allow, or two unexplained drops; Connect asks again | `SamsungIntegrationTests` with `MockTV` |
+
+The stand-ins behave the way the real devices were seen to behave (in the connection log). They can't discover new behavior: only a real TV can. The box waits run 4× faster in tests (`AndroidTVRemote.timeScale`). The screens and the Find it lookups aren't covered.
+
 ## Simulators and screenshots
 
 Use simulators to check the layout on other iPhones. These steps are for **Xcode 27**, where **Device Hub** replaces the Simulator app.
@@ -278,6 +296,8 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 - `TVRemote/DirecTV/DirecTVKeyboard.swift`: plans key presses for DirecTV's on-screen keyboard
 - `TVRemote/Find/`: title lookup (TMDB and MDBList)
 - `TVRemote/Views/`: SwiftUI screens
+- `scripts/test.sh`: runs the tests with a coverage summary
+- `TVRemoteTests/`: unit and integration tests, with the stand-in box and TV
 - `scripts/stamp_version.sh`: puts the git commit and build time in the app (`+` = uncommitted changes)
 - `project.yml`: XcodeGen project definition
 

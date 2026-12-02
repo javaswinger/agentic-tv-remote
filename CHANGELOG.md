@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Unit and integration tests (37), run with `scripts/test.sh`, with a coverage summary. Integration tests use a stand-in box and TV on the Simulator; the app connects to nothing while tests run
+
 ## 1.0.0 (2026-12-01)
 
 - Fixed a compile error in the hex-string parser used for pairing codes (`ClientIdentity.swift`)

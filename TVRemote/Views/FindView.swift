@@ -91,54 +91,38 @@ struct FindView: View {
         let tomatoes = title.rottenTomatoesPage
             ?? URL(string: "https://www.rottentomatoes.com/search?search=" + BoxApp.encoded(title.name))
         return HStack(spacing: 8) {
-            rating("Critics", title.critics.map { "\($0)%" }, quality(title.critics.map(Double.init), 75, 60),
-                   count(title.criticsCount, "Review"), tomatoes)
-            rating("Audience", title.audience.map { "\($0)%" }, quality(title.audience.map(Double.init), 75, 60),
-                   count(title.audienceCount, "Rating", plus: true), tomatoes)
+            rating("Critics", title.critics.map { "\($0)%" }, RatingQuality(title.critics.map(Double.init), good: 75, mixed: 60),
+                   RatingText.count(title.criticsCount, "Review"), tomatoes)
+            rating("Audience", title.audience.map { "\($0)%" }, RatingQuality(title.audience.map(Double.init), good: 75, mixed: 60),
+                   RatingText.count(title.audienceCount, "Rating", plus: true), tomatoes)
             if title.critics == nil, title.audience == nil, let imdb = title.imdb {
-                rating("IMDb", imdb.formatted(.number.precision(.fractionLength(1))) + "/10", quality(imdb, 7.5, 6),
-                       count(title.imdbCount, "Rating"), title.imdbPage)
+                rating("IMDb", imdb.formatted(.number.precision(.fractionLength(1))) + "/10", RatingQuality(imdb, good: 7.5, mixed: 6),
+                       RatingText.count(title.imdbCount, "Rating"), title.imdbPage)
             }
             if let stars = title.ebert {
                 rating("Ebert", stars.formatted(.number.precision(.fractionLength(0...1))) + "/4",
-                       quality(stars, 3, 2), "Stars", title.ebertPage)
+                       RatingQuality(stars, good: 3, mixed: 2), "Stars", title.ebertPage)
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)   // equal buttons on one line
     }
 
-    private enum Quality: String {
-        case good, mixed, bad
-
-        var color: Color {
-            switch self {
-            case .good: return .green
-            case .mixed: return .yellow
-            case .bad: return .red
-            }
+    private func color(_ quality: RatingQuality) -> Color {
+        switch quality {
+        case .good: return .green
+        case .mixed: return .yellow
+        case .bad: return .red
         }
     }
 
-    private func quality(_ score: Double?, _ good: Double, _ mixed: Double) -> Quality? {
-        score.map { $0 >= good ? .good : $0 >= mixed ? .mixed : .bad }
-    }
-
-    /// "207 Reviews", "250K+ Ratings". Rotten Tomatoes rounds its audience counts down.
-    private func count(_ number: Int?, _ noun: String, plus: Bool = false) -> String? {
-        guard let number, number > 0 else { return nil }
-        let plus = plus && number >= 50   // smaller counts are exact
-        let text = number < 10_000 ? number.formatted() : number.formatted(.number.notation(.compactName))
-        return "\(text)\(plus ? "+" : "") \(noun)\(number == 1 && !plus ? "" : "s")"
-    }
-
     @ViewBuilder
-    private func rating(_ name: String, _ score: String?, _ quality: Quality?, _ detail: String?,
+    private func rating(_ name: String, _ score: String?, _ quality: RatingQuality?, _ detail: String?,
                         _ page: URL?) -> some View {
         let label = VStack(spacing: 2) {
             Text(name).font(.caption)
             HStack(spacing: 5) {
                 if let quality {
-                    Circle().fill(quality.color).frame(width: 10, height: 10)
+                    Circle().fill(color(quality)).frame(width: 10, height: 10)
                         .overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
                 }
                 Text(score ?? "–").font(.headline)

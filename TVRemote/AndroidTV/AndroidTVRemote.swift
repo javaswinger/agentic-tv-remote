@@ -44,6 +44,12 @@ final class AndroidTVRemote: ObservableObject {
     @Published var openFailed: String?
 
     let host: String
+    let port: UInt16
+
+    /// Multiplies the waits below (not the 8 s connection timeout). Tests shorten it; the app
+    /// never changes it.
+    static var timeScale: TimeInterval = 1
+    private static func scaled(_ seconds: TimeInterval) -> TimeInterval { seconds * timeScale }
 
     private var connection: FramedTLSConnection?
 
@@ -87,8 +93,9 @@ final class AndroidTVRemote: ObservableObject {
     /// PING | KEY | IME | POWER | VOLUME | APP_LINK
     private static let features = 1 | 2 | 4 | 32 | 64 | 512
 
-    init(host: String) {
+    init(host: String, port: UInt16 = 6466) {
         self.host = host
+        self.port = port
     }
 
     private func log(_ text: String) { ConnectionLog.add("Box \(text)") }
@@ -104,7 +111,7 @@ final class AndroidTVRemote: ObservableObject {
         isOn = nil
         currentPackage = nil
         status = "Connecting…"
-        let conn = FramedTLSConnection(host: host, port: 6466, identity: ClientIdentity.identity)
+        let conn = FramedTLSConnection(host: host, port: port, identity: ClientIdentity.identity)
         conn.onMessage = { [weak self] in self?.handle($0) }
         conn.onClosed = { [weak self, weak conn] in
             guard let self, let conn else { return }
@@ -197,7 +204,7 @@ final class AndroidTVRemote: ObservableObject {
         }
         powerOnAttempts -= 1
         let id = powerOnID
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(2)) { [weak self] in
             guard let self, self.powerOnID == id, !self.isConnected else { return }
             self.connect()
         }
@@ -209,7 +216,7 @@ final class AndroidTVRemote: ObservableObject {
         let id = powerOnID
         isWaking = true
         // Let the box report whether it's on before pressing anything.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(0.7)) { [weak self] in
             guard let self, self.powerOnID == id else { return self?.endWaking() ?? () }
             let wasOff = self.isOn == false
             if self.cycleIfAwake {
@@ -232,7 +239,7 @@ final class AndroidTVRemote: ObservableObject {
     }
 
     private func after(_ seconds: TimeInterval, _ id: Int, _ action: @escaping () -> Void) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(seconds)) { [weak self] in
             guard let self else { return }
             guard self.powerOnID == id else { return self.endWaking() }
             action()
@@ -270,7 +277,7 @@ final class AndroidTVRemote: ObservableObject {
         let session = connection
         var time: TimeInterval = 0
         for step in steps {
-            DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(time)) { [weak self] in
                 guard let self, self.typingID == id else { return }
                 // Never finish on a new connection: the TV has moved on.
                 guard self.isConnected, self.connection === session else { return self.stopTyping() }
@@ -278,7 +285,7 @@ final class AndroidTVRemote: ObservableObject {
             }
             time += step.pause
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(time)) { [weak self] in
             guard let self, self.typingID == id else { return }
             self.isTyping = false
         }
@@ -293,7 +300,7 @@ final class AndroidTVRemote: ObservableObject {
             return log("\(app.name) is already open")
         }
         actionID += 1
-        reopen = (app, link, Date().addingTimeInterval(25), 2, actionID)
+        reopen = (app, link, Date().addingTimeInterval(Self.scaled(25)), 2, actionID)
         start(app, link: link)
     }
 
@@ -305,7 +312,7 @@ final class AndroidTVRemote: ObservableObject {
         if currentPackage != app.package {
             openingApp = app.name
             openingPackage = app.package
-            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(10)) { [weak self] in
                 guard let self, self.openID == id, self.openingApp != nil else { return }
                 self.finishOpening(failed: app.name)
             }
@@ -321,7 +328,7 @@ final class AndroidTVRemote: ObservableObject {
             log("\(isIdle ? "screensaver showing" : "box asleep"): Wake and Home first")
             press(KeyCode.wakeUp)
             let action = actionID
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(0.8)) { [weak self] in
                 guard let self, self.actionID == action else { return }
                 self.press(KeyCode.home)
                 self.whenAwake(action: action, waited: 0, then: sendLink)
@@ -333,10 +340,10 @@ final class AndroidTVRemote: ObservableObject {
 
     /// Once the app is in front, presses OK to close its error message.
     private func pressOK(in app: BoxApp, action: Int, waited: TimeInterval = 0) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(0.5)) { [weak self] in
             guard let self, self.actionID == action, waited < 15 else { return }
             if self.currentPackage == app.package, self.openingPackage == nil {
-                DispatchQueue.main.asyncAfter(deadline: .now() + Self.okDelay) { [weak self] in
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(Self.okDelay)) { [weak self] in
                     guard let self, self.actionID == action, self.currentPackage == app.package, !self.isTyping else { return }
                     self.log("OK to close \(app.name)'s message")
                     self.press(KeyCode.center)
@@ -349,11 +356,11 @@ final class AndroidTVRemote: ObservableObject {
 
     /// Runs `then` once the box is awake and off its screensaver (up to 10 s).
     private func whenAwake(action: Int, waited: TimeInterval, then: @escaping () -> Void) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(0.5)) { [weak self] in
             guard let self, self.actionID == action else { return }
             if !self.isIdle, !self.isAsleep {
                 // Let the home screen settle, so it doesn't replace the app we open.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(1.5)) { [weak self] in
                     guard self?.actionID == action else { return }
                     then()
                 }
@@ -375,7 +382,7 @@ final class AndroidTVRemote: ObservableObject {
         }
         if package == Self.systemUIPackage {
             // Sometimes the takeover shows only as the box's own pop-up. Act if nothing replaces it.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(3)) { [weak self] in
                 guard let self, self.currentPackage == Self.systemUIPackage else { return }
                 self.reopenIfTakenOver(Self.directvPackage)
             }
@@ -389,7 +396,7 @@ final class AndroidTVRemote: ObservableObject {
         }
         reopen = (r.app, r.link, r.until, r.triesLeft - 1, r.id)
         log("DIRECTV took over; opening \(r.app.name) again")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(1)) { [weak self] in
             guard let self, self.reopen?.id == r.id, self.isConnected else { return }
             self.start(r.app, link: r.link)
         }
@@ -405,14 +412,14 @@ final class AndroidTVRemote: ObservableObject {
     }
 
     private func waitToOpen(waited: TimeInterval) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(0.5)) { [weak self] in
             guard let self, let pending = self.pendingOpen else {
                 self?.waitingToOpen = false
                 self?.isTurningOn = false
                 return
             }
             if self.isConnected, !self.isWaking, !self.isAsleep,
-               let since = self.connectedAt, Date().timeIntervalSince(since) >= 3 {
+               let since = self.connectedAt, Date().timeIntervalSince(since) >= Self.scaled(3) {
                 self.waitingToOpen = false
                 self.isTurningOn = false
                 self.pendingOpen = nil
@@ -452,9 +459,9 @@ final class AndroidTVRemote: ObservableObject {
 
     /// Reconnects if the box goes silent without closing the connection.
     private func watchForSilence(on conn: FramedTLSConnection?) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak conn] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.scaled(5)) { [weak self, weak conn] in
             guard let self, let conn, conn === self.connection, self.isConnected else { return }
-            if Date().timeIntervalSince(self.lastHeard) > Self.silenceLimit {
+            if Date().timeIntervalSince(self.lastHeard) > Self.scaled(Self.silenceLimit) {
                 self.log("silent for \(Int(Self.silenceLimit)) s, reconnecting")
                 self.connect()
             } else {

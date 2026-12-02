@@ -61,8 +61,13 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     var canWake: Bool { UserDefaults.standard.string(forKey: macKey) != nil }
     private var tokenKey: String { "samsungToken.\(host)" }
 
-    init(host: String) {
+    private let wsPort: Int
+    private let httpPort: Int
+
+    init(host: String, wsPort: Int = 8002, httpPort: Int = 8001) {
         self.host = host
+        self.wsPort = wsPort
+        self.httpPort = httpPort
         super.init()
     }
 
@@ -105,7 +110,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         var c = URLComponents()
         c.scheme = "wss"
         c.host = host
-        c.port = 8002
+        c.port = wsPort
         c.path = "/api/v2/channels/samsung.remote.control"
         var query = [URLQueryItem(name: "name", value: Data("iPhone Remote".utf8).base64EncodedString())]
         if let token = UserDefaults.standard.string(forKey: tokenKey) {
@@ -168,7 +173,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     /// Connects if the TV has come on by itself. Leaves the status alone until the TV answers.
     /// Reads the TV's network (MAC) address from its info page and keeps it on this phone.
     @MainActor private func saveMAC() async {
-        guard let url = URL(string: "http://\(host):8001/api/v2/"),
+        guard let url = URL(string: "http://\(host):\(httpPort)/api/v2/"),
               let (data, _) = try? await Self.probeSession.data(from: url),
               let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let mac = (info["device"] as? [String: Any])?["wifiMac"] as? String,
@@ -203,12 +208,12 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
 
     /// Whether the TV answers at all, even in standby (it does while waking up).
     @MainActor func answers() async -> Bool {
-        guard let url = URL(string: "http://\(host):8001/api/v2/") else { return false }
+        guard let url = URL(string: "http://\(host):\(httpPort)/api/v2/") else { return false }
         return (try? await Self.probeSession.data(from: url)) != nil
     }
 
     @MainActor func quietCheck() async {
-        guard canQuietCheck, let url = URL(string: "http://\(host):8001/api/v2/"),
+        guard canQuietCheck, let url = URL(string: "http://\(host):\(httpPort)/api/v2/"),
               let (data, _) = try? await Self.probeSession.data(from: url) else { return }
         // The TV answered. Skip it if it says it's in standby; not every model says.
         let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
