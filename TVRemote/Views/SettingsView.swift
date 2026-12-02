@@ -53,6 +53,12 @@ struct SettingsView: View {
                         Text("Slow it down if letters get skipped or doubled.")
                     }
 
+                    Section {
+                        NavigationLink("Connection log") { ConnectionLogView() }
+                    } footer: {
+                        Text("What happened with the TV and box connections, newest first. Stays on this iPhone; share it when something odd happens.")
+                    }
+
                     Section("Finding IP addresses") {
                         Text("Your router's app or admin page lists connected devices and their IPs. Reserve each device's address (DHCP reservation) so it never changes.")
                             .font(.footnote)

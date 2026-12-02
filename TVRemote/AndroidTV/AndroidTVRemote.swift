@@ -32,7 +32,9 @@ struct KeyStep {
 
 /// Remote control for the DirecTV Gemini Air (Android TV remote protocol, port 6466).
 final class AndroidTVRemote: ObservableObject {
-    @Published var status = "Not connected"
+    @Published var status = "Not connected" {
+        didSet { if status != oldValue { log("status: \(status)") } }
+    }
     @Published var isConnected = false
     @Published var needsPairing = false
     @Published var isTyping = false
@@ -65,11 +67,14 @@ final class AndroidTVRemote: ObservableObject {
         self.host = host
     }
 
+    private func log(_ text: String) { ConnectionLog.add("Box \(text)") }
+
     func connect() {
         guard !host.isEmpty else {
             status = "Add the DirecTV box's IP in Settings"
             return
         }
+        log("connect")
         connection?.close()
         isConnected = false
         isOn = nil
@@ -77,8 +82,9 @@ final class AndroidTVRemote: ObservableObject {
         status = "Connecting…"
         let conn = FramedTLSConnection(host: host, port: 6466, identity: ClientIdentity.identity)
         conn.onMessage = { [weak self] in self?.handle($0) }
-        conn.onClosed = { [weak self, weak conn] _ in
+        conn.onClosed = { [weak self, weak conn] in
             guard let self, let conn else { return }
+            self.log("closed: \($0 ?? "no error"), was connected: \(self.isConnected), handshake done: \(conn.becameReady), certificate refused: \(conn.tlsFailed)")
             if self.isConnected {
                 self.status = "Disconnected"
             } else if conn.becameReady || conn.tlsFailed {
@@ -106,6 +112,7 @@ final class AndroidTVRemote: ObservableObject {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self, weak conn] in
             guard let self, let conn, conn === self.connection, !self.isConnected else { return }
+            self.log("no answer in 8 s")
             conn.close()
             self.connection = nil
             self.status = "The DirecTV box didn't respond. Tap On, or Connect to retry"
@@ -119,6 +126,7 @@ final class AndroidTVRemote: ObservableObject {
     }
 
     func disconnect() {
+        log("disconnect")
         cancelPowerOn()
         stopTyping()
         finishOpening()
@@ -133,12 +141,14 @@ final class AndroidTVRemote: ObservableObject {
 
     /// Wakes the box. Always reconnects first: a session from before it slept may be dead.
     func powerOn() {
+        log("power on")
         powerOnID += 1
         powerOnAttempts = 4
         connect()
     }
 
     func powerOff() {
+        log("sleep")
         cancelPowerOn()
         sendKey(KeyCode.sleep)
     }
@@ -237,10 +247,12 @@ final class AndroidTVRemote: ObservableObject {
                 self.finishOpening(failed: app.name)
             }
         }
+        log("open \(app.name)\(link == nil ? "" : " with a search")\(currentPackage == app.package ? " (already in front)" : "")")
         send { w in w.message(90) { l in l.string(1, link ?? app.link) } }   // remote_app_link_launch_request
     }
 
     private func finishOpening(failed name: String? = nil) {
+        if let name { log("\(name) didn't open") }
         openID += 1
         openingApp = nil
         openingPackage = nil
@@ -265,6 +277,7 @@ final class AndroidTVRemote: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak conn] in
             guard let self, let conn, conn === self.connection, self.isConnected else { return }
             if Date().timeIntervalSince(self.lastHeard) > Self.silenceLimit {
+                self.log("silent for \(Int(Self.silenceLimit)) s, reconnecting")
                 self.connect()
             } else {
                 self.watchForSilence(on: conn)
@@ -295,15 +308,18 @@ final class AndroidTVRemote: ObservableObject {
             if powerOnAttempts > 0 { wake() }
         } else if let start = m.message(40) {           // remote_start: is the box on?
             isOn = (start.int(1) ?? 0) != 0
+            log("reports it's \(isOn == true ? "on" : "asleep")")
         } else if let ping = m.message(8) {             // remote_ping_request
             let value = ping.int(1) ?? 0
             send { w in w.message(9) { p in p.int(1, value) } }
         } else if let inject = m.message(20) {          // remote_ime_key_inject: the app in front
             if let package = inject.message(1)?.string(12) {
+                if package != currentPackage { log("in front: \(package)") }
                 currentPackage = package
                 if package == openingPackage { finishOpening() }
             }
         } else if m.has(3) {                            // remote_error
+            log("error from the box")
             status = "The DirecTV box reported an error"
         }
     }

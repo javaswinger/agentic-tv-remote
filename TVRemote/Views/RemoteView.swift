@@ -102,7 +102,10 @@ struct RemoteView: View {
             .padding()
         }
         .safeAreaInset(edge: .top, spacing: 0) { deviceBar }
-        .onAppear(perform: connectAll)
+        .onAppear {
+            ConnectionLog.add("room: \(room.name)")
+            connectAll()
+        }
         .onDisappear {
             tv.disconnect()
             box.disconnect()
@@ -116,6 +119,7 @@ struct RemoteView: View {
             }
         }
         .onChange(of: wifi.isOnWiFi) { _, on in
+            ConnectionLog.add("iPhone Wi-Fi \(on ? "on" : "off")")
             guard on else { return }
             // Give the phone a moment to get its address back.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -123,6 +127,7 @@ struct RemoteView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .inactive { ConnectionLog.add("app \(phase == .active ? "opened" : "in background")") }
             if phase == .active {
                 connectAll()
             } else if phase == .background {

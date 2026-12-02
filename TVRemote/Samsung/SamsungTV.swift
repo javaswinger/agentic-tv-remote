@@ -3,7 +3,9 @@ import Foundation
 /// Samsung Tizen TV remote over the local WebSocket API (wss://TV:8002).
 /// The first connection shows an "Allow?" prompt on the TV; the token it returns is saved.
 final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
-    @Published var status = "Not connected"
+    @Published var status = "Not connected" {
+        didSet { if status != oldValue { log("status: \(status)") } }
+    }
     @Published var isConnected = false
     /// True while a Samsung app has its on-screen keyboard open.
     @Published var imeActive = false
@@ -58,8 +60,11 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         super.init()
     }
 
+    private func log(_ text: String) { ConnectionLog.add("TV \(text)") }
+
     /// For the Connect button: may show the TV's Allow prompt.
     func connect() {
+        log("connect (button)")
         needsApproval = false
         startConnecting()
     }
@@ -102,6 +107,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         }
         c.queryItems = query
         guard let url = c.url else { return }
+        log("opening connection (approval saved: \(query.count > 1 ? "yes" : "no"), waiting for start: \(attemptsLeft > 0))")
 
         let s = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
         let ws = s.webSocketTask(with: url)
@@ -113,12 +119,14 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.openTimeout) { [weak self, weak ws] in
             guard let self, let ws, ws === self.socket, !self.socketOpened else { return }
+            self.log("no answer in \(Int(Self.openTimeout)) s")
             self.closeSocket()
             self.showUnavailable("TV is off or not on the network. Tap On, or Connect to retry")
         }
     }
 
     func disconnect() {
+        log("disconnect\(waitedForAnswer ? " while waiting for an answer" : "")")
         if waitedForAnswer { needsApproval = true }   // left while the Allow prompt was up
         reconnectID += 1
         attemptsLeft = 0
@@ -131,6 +139,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         reconnectID += 1
         attemptsLeft = 0
         guard isConnected else { return }
+        log("power off")
         sendKey("KEY_POWER")
         quietUntil = Date().addingTimeInterval(180)
         let id = reconnectID
@@ -143,6 +152,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
 
     /// Keeps trying to connect while the TV starts up (about 90 seconds).
     func connectWhenOn(attempts: Int = 13) {
+        log("waiting for the TV to start (On)")
         quietUntil = .distantPast
         needsApproval = false
         reconnectID += 1
@@ -157,6 +167,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let power = (info?["device"] as? [String: Any])?["PowerState"] as? String
         guard power == nil || power?.lowercased() == "on", canQuietCheck, !Task.isCancelled else { return }
+        log("quiet check: TV answered (power: \(power ?? "not reported")), connecting")
         startConnecting()
     }
 
@@ -185,6 +196,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
     /// may do that, so allow for it once, and throughout the wait after On.
     private func noteDrop() {
         unexplainedDrops += 1
+        log("dropped without a reason after \(openedAt.map { String(format: "%.1f s", Date().timeIntervalSince($0)) } ?? "?") (\(unexplainedDrops))")
         let approvedBefore = UserDefaults.standard.string(forKey: tokenKey) != nil
         let mayBeStarting = approvedBefore && !waitedForAnswer && (attemptsLeft > 0 || unexplainedDrops < 2)
         if !mayBeStarting { askForApproval(Self.approvalMessage) }
@@ -192,6 +204,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
 
     /// Stops everything automatic, including retries after On.
     private func askForApproval(_ message: String) {
+        log("needs approval: stopping automatic tries")
         needsApproval = true
         reconnectID += 1
         attemptsLeft = 0
@@ -260,6 +273,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
                     self.receive(on: ws)
                 case .failure(let error):
                     let wasConnected = self.isConnected
+                    self.log("closed: \(logDescription(error)), was connected: \(wasConnected)")
                     if self.socketOpened, !wasConnected, !self.needsApproval { self.noteDrop() }
                     self.closeSocket()
                     if !self.needsApproval {
@@ -275,16 +289,22 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
               let event = object["event"] as? String else { return }
         switch event {
         case "ms.channel.connect":
+            let saved = UserDefaults.standard.string(forKey: tokenKey)
             if let data = object["data"] as? [String: Any], let token = data["token"] as? String {
                 UserDefaults.standard.set(token, forKey: tokenKey)
+                log("approved; approval \(saved == nil ? "new" : saved == token ? "same as saved" : "changed")")
+            } else {
+                log("approved; no approval sent (saved: \(saved == nil ? "none" : "kept"))")
             }
             isConnected = true
             needsApproval = false
             attemptsLeft = 0
             status = "Connected"
         case "ms.channel.unauthorized":
+            log("event: unauthorized (TV said no)")
             askForApproval("TV said no. Allow \"iPhone Remote\" in the TV's Device Connection Manager")
         case "ms.channel.timeOut":
+            log("event: approval request timed out")
             askForApproval(Self.approvalMessage)
         case "ms.remote.imeStart":
             imeActive = true
@@ -300,6 +320,7 @@ final class SamsungTV: NSObject, ObservableObject, URLSessionWebSocketDelegate {
         guard webSocketTask === socket, !isConnected else { return }
         socketOpened = true
         openedAt = Date()
+        log("accepted the connection")
         status = "Connecting… (allow it on the TV if asked)"
     }
 
