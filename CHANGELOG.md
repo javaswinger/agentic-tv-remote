@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `scripts/screenshots.sh`: a UI test takes the remote and Find it screens in the Simulator with demo rooms that never reach a real device, and `scripts/compose_screens.py` joins them into one image
+
 ## 1.1.0 (2026-12-03)
 
 - On turns the TV on with Wake-on-LAN; the box is the fallback (sleep, then wake, if it's already awake)

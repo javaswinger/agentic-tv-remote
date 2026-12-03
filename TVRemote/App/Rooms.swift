@@ -33,8 +33,18 @@ final class RoomStore: ObservableObject {
         }
     }
 
+    /// Set by the screenshot UI test (`-screenshots`): demo rooms that can't reach anything,
+    /// and the real rooms on that simulator are left alone.
+    static let screenshotMode = ProcessInfo.processInfo.arguments.contains("-screenshots")
+
     init() {
-        if let data = UserDefaults.standard.data(forKey: Self.key),
+        if Self.screenshotMode {
+            // `.invalid` names never resolve (RFC 6761), so nothing on the network is touched.
+            rooms = [
+                Room(name: "Living Room", samsungHost: "living-room-tv.invalid", directvHost: "living-room-box.invalid"),
+                Room(name: "Bedroom", samsungHost: "bedroom-tv.invalid", directvHost: "bedroom-box.invalid")
+            ]
+        } else if let data = UserDefaults.standard.data(forKey: Self.key),
            let saved = try? JSONDecoder().decode([Room].self, from: data) {
             rooms = saved
         } else if let configured = Self.configuredRooms {
@@ -55,6 +65,7 @@ final class RoomStore: ObservableObject {
     }
 
     private func save() {
+        guard !Self.screenshotMode else { return }
         if let data = try? JSONEncoder().encode(rooms) {
             UserDefaults.standard.set(data, forKey: Self.key)
         }

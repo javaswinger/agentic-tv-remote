@@ -94,10 +94,12 @@ struct RemoteView: View {
                     }
                 }
 
-                Text(Self.version)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
+                if !RoomStore.screenshotMode {
+                    Text(Self.version)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
             }
             .padding()
         }

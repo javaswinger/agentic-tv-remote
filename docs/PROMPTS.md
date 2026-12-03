@@ -822,6 +822,24 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Version 1.1.0, changelog fixed, tests passed, tag and GitHub release created.
 
+> v1.0.0 release is not needed
+
+> I would like a different image for the technical details article but I don't know what would be best - how about one of the images we used like the page with 3 different icon images
+
+→ Found the icon sheets from Nov 30 in an old scratch folder and copied them to the Desktop; suggested an architecture diagram instead.
+
+> yes that would be great
+
+→ A diagram of every connection (ports, protocols, the internet lookups) in the app's teal, drawn as SVG and rendered with Chrome.
+
+> looks great - I need a summary for this article like I did before to get people to read the article
+
+→ A three-paragraph teaser, as plain text.
+
+> did you save the test used to create the image "tv-remote-screens.png" as I think that should be in the repo
+
+→ It hadn't been. Added the UI test, a `-screenshots` mode with demo rooms, `scripts/screenshots.sh` and `scripts/compose_screens.py`.
+
 ---
 
 ## What worked about these prompts

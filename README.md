@@ -121,6 +121,19 @@ Run these in Terminal with **one** simulator running:
 
 Use a new file name for each image. To include the phone frame, press **⇧⌘4**, then **Space**, and click the Device Hub window (this captures the whole window).
 
+### Screenshots for articles (automated)
+
+```bash
+./scripts/screenshots.sh                     # or: ./scripts/screenshots.sh "iPhone 17" "Mad Men" ~/Desktop/shots
+```
+
+A UI test (`TVRemoteUITests/ScreenshotTests.swift`, in its own **Screenshots** scheme, not run by `test.sh`) opens the app on the simulator, saves the top and bottom of the remote, searches Find it and saves the results. `scripts/compose_screens.py` then joins the two halves of the remote where they overlap and puts them beside the results in `tv-remote-screens.png`. Default: iPhone 18 Pro Max, "Breaking Bad", `~/Desktop/tv-remote-screens/`.
+
+- **No real devices are touched.** The app runs with `-screenshots`: two demo rooms whose addresses end in `.invalid` and never resolve, so both devices show as not connected and the app icons are dimmed. Your rooms on that simulator are left as they were, and the build label is hidden.
+- Find it needs the keys in `Config/Local.xcconfig` and an internet connection.
+- Joining the images needs Pillow (`python3 -m pip install --user pillow`); without it you get the separate screens.
+- Even on the iPhone 18 Pro Max, the remote needs scrolling: the volume and channel rows are below the fold.
+
 ### What needs a real iPhone
 
 Wi-Fi switching, the Local Network permission and dictation. Connect the iPhone to the Mac, turn on **Settings → Privacy & Security → Developer Mode**, and run the app from Xcode. With a free Apple account it expires after 7 days there too.
@@ -298,6 +311,7 @@ Code: `TVRemote/DirecTV/DirecTVKeyboard.swift`.
 - `TVRemote/Views/`: SwiftUI screens
 - `scripts/test.sh`: runs the tests with a coverage summary
 - `TVRemoteTests/`: unit and integration tests, with the stand-in box and TV
+- `scripts/screenshots.sh`, `scripts/compose_screens.py`, `TVRemoteUITests/`: screenshots for articles (Screenshots scheme)
 - `scripts/stamp_version.sh`: puts the git commit and build time in the app (`+` = uncommitted changes)
 - `project.yml`: XcodeGen project definition
 

@@ -66,4 +66,25 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/TVRemote.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TVRemote
         BUNDLE_LOADER: $(TEST_HOST)
-
+  TVRemoteUITests:
+    # Screenshots only (scripts/screenshots.sh); not run by scripts/test.sh.
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - TVRemoteUITests
+    dependencies:
+      - target: TVRemote
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: TVRemote
+schemes:
+  Screenshots:
+    build:
+      targets:
+        TVRemote: all
+        TVRemoteUITests: [test]
+    test:
+      targets:
+        - TVRemoteUITests
