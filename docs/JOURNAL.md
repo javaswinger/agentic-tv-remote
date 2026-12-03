@@ -144,3 +144,13 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - New rule: `scripts/test.sh` must pass before every install and check-in.
 
 **Next:** consider muting the green/red power buttons and darkening hint text; shorten DIRECTV search typing; decide whether to make the repo public again. Free signing expires after 7 days, so the app needs reinstalling weekly.
+
+## 2026-12-03: Writing it up for LinkedIn
+
+- The user asked for an article for readers who aren't developers, outlined as Problem, Discovery, Exploration and Final Result. Claude drafted it in a shared doc from this journal and the changelog, written as the user.
+- The user edited the draft and asked Claude to check it. Their change to the research time ("under two hours") left "By the end of the hour" in place further down; Claude caught it, with three small wording fixes. Applying them removed two of the user's own words ("which", "Deco"), as asked.
+- Screenshots: the Simulator can't be tapped from the command line, so Claude added a throwaway UI test to a copy of the project. It took the screens, scrolled, and typed a search. The copy used addresses that can't reach anything, at the user's choice, so the screens show the devices as not connected and the app icons faded.
+- Answered a question the user had never checked: the remote screen doesn't fit even on the largest iPhone. The volume and channel buttons sit below the fold. The two halves were joined where they overlapped, beside the Find it results for "Breaking Bad".
+- The build label in the screenshot showed "+" because the copy had extra files, and an early-morning build time; it was left out of the image.
+- Claude assumed the user's teaser text would open the article and suggested merging it. It was for the LinkedIn post itself, meant to make people click without repeating the article. Then a quote marker in Claude's answer got in the way of pasting into LinkedIn.
+- The article was posted: https://www.linkedin.com/feed/update/urn:li:ugcPost:7534184385164746752/

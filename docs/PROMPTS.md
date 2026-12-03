@@ -761,6 +761,47 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Test script, testing rule and README section; committed and pushed.
 
+## 12. Writing the article (2026-12-03)
+
+> I am ready for a write up that I will post on LinkedIn using https://www.linkedin.com/article/new/ that covers what was done this week on TV Remote - the audience is not developers but to give an example on how to build custom apps for personal use with an outline like:
+>
+> - Problem
+> - Discovery
+> - Exploration
+> - Final Result
+
+→ A draft article in a shared doc, written from the journal and changelog, with a closing list of tips for non-developers.
+
+> please check as I made some edits
+
+→ One inconsistency found ("under two hours" vs. "by the end of the hour") and three small suggestions.
+
+> make thesse changes
+
+→ All four made; the user's other edits left alone.
+
+> now I need a single image of multiple screens from the TV Remote within Simulator - I want to show the main screen (although it requires scrolling to see the whole page - I never tried the largesst iPhone to see if it works without scrolling - I also want to show the search results example as that is the best part of the app
+
+→ Asked two questions: the user chose not to connect to the real devices, and "Breaking Bad" as the search. A throwaway UI test in a copy of the project took the screenshots; the two halves of the remote were joined into one long screen beside the Find it results. Even the largest iPhone needs scrolling.
+
+> how about this intro referring to the article: *[a draft teaser]*
+
+→ Suggested a tighter version, assuming it opened the article.
+
+> no this is outside the article and I do not want to repeat what is in the article but tempt people to read the full article
+
+→ Two teaser options that hint at the lessons without telling them.
+
+> can you show me option 2 without the leading "|" as that causes issues when I use it in LinkedIN
+
+→ The same text as plain paragraphs.
+
+> here is my post: *[LinkedIn post link]*
+
+> yes please
+
+→ This entry and the journal entry.
+
 ---
 
 ## What worked about these prompts
