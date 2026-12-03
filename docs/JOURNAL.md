@@ -154,3 +154,4 @@ Newest entry at the bottom. Each entry: what we tried, what failed, what changed
 - The build label in the screenshot showed "+" because the copy had extra files, and an early-morning build time; it was left out of the image.
 - Claude assumed the user's teaser text would open the article and suggested merging it. It was for the LinkedIn post itself, meant to make people click without repeating the article. Then a quote marker in Claude's answer got in the way of pasting into LinkedIn.
 - The article was posted: https://www.linkedin.com/feed/update/urn:li:ugcPost:7534184385164746752/
+- The user asked about a follow-up article on the technical side, which needs the code public. Claude scanned all 30 commits for addresses, MAC addresses, model numbers, Wi-Fi names, keys, the certificate and private config files; none were there (a first match on "Deco" was only `decode`). The user made the repo public: https://github.com/javaswinger/agentic-tv-remote

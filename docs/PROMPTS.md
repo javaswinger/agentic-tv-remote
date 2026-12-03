@@ -802,6 +802,18 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → This entry and the journal entry.
 
+> yes
+
+→ Committed and pushed.
+
+> how about a follow up article that describes more technical stuff - which would mean I should make the GitHub repo public
+
+→ Scanned the whole history for private details and found none; listed what a public repo shows and an outline for a technical article.
+
+> I made the repo public
+
+→ Confirmed it's public and recorded it here.
+
 ---
 
 ## What worked about these prompts
