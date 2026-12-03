@@ -814,6 +814,14 @@ Private details (model numbers, network gear) are replaced with `[brackets]`.
 
 → Confirmed it's public and recorded it here.
 
+> can you help me write the technical article draft
+
+→ A second article draft in a shared doc: protocols, the DIRECTV keyboard, Wake-on-LAN, Find it, testing, and working with Claude Code.
+
+> I need to update the tag to be "v1.1.0" and I need to create a release (I don't see how to do this in GitHub
+
+→ Version 1.1.0, changelog fixed, tests passed, tag and GitHub release created.
+
 ---
 
 ## What worked about these prompts

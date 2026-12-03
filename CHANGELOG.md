@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-03)
 
+- On turns the TV on with Wake-on-LAN; the box is the fallback (sleep, then wake, if it's already awake)
+- App icons turn everything on first if needed, wake the box from its screensaver (Wake, then Home), reopen the app if DIRECTV takes over, and do nothing if the app is already open. They need the TV on the DirecTV box's input
+- Netflix and Hulu open without the playback error (Hulu's is closed with OK)
+- Connection log in Settings, with Share and Clear Log
+- Pairing screen: error text in dark red; instructions say "Start pairing" to match the button
+- Error text is dark red; sheets use the system close button; Remove Room and Clear Log are full-width red buttons
 - Unit and integration tests (37), run with `scripts/test.sh`, with a coverage summary. Integration tests use a stand-in box and TV on the Simulator; the app connects to nothing while tests run
 
 ## 1.0.0 (2026-12-01)
@@ -17,12 +23,6 @@
 - The app says when the iPhone isn't on Wi-Fi and reconnects when it returns; returning to the app no longer drops working connections
 - Connection errors are in plain language, and an unpaired box says so
 - DirecTV search: numbers work, and Send now opens a new, empty search from anywhere before typing. Spaces use the on-screen key; pressing another DirecTV button in the app stops the typing
-- On turns the TV on with Wake-on-LAN; the box is the fallback (sleep, then wake, if it's already awake)
-- App icons turn everything on first if needed, wake the box from its screensaver (Wake, then Home), reopen the app if DIRECTV takes over, and do nothing if the app is already open. They need the TV on the DirecTV box's input
-- Netflix and Hulu open without the playback error (Hulu's is closed with OK)
-- Connection log in Settings, with Share and Clear Log
-- Pairing screen: error text in dark red; instructions say "Start pairing" to match the button
-- Error text is dark red; sheets use the system close button; Remove Room and Clear Log are full-width red buttons
 - Find it: look up a movie or show for Rotten Tomatoes critics and audience scores (with counts and a color cue), Ebert's stars, and where it streams; tapping an app's icon opens it on the box. IMDb fills in when Rotten Tomatoes has nothing
 - Send searches YouTube and Prime by link, with no keyboard; DirecTV search is the third choice. The old YouTube typing is gone
 - Once a Samsung TV doesn't accept the phone, nothing automatic asks again until Connect or On is tapped
